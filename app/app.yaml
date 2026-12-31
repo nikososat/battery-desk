@@ -1,0 +1,7 @@
+command: ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "$DATABRICKS_APP_PORT"]
+env:
+  - name: WAREHOUSE_ID
+    valueFrom: sql-warehouse
+  # Needs a Genie Agent resource with the key genie-space. Without one, remove the next two lines.
+  - name: GENIE_SPACE_ID
+    valueFrom: genie-space

@@ -1,0 +1,38 @@
+# Optional: creates the job for you if you use Databricks bundles.
+bundle:
+  name: battery-desk
+targets:
+  dev:
+    mode: development
+    default: true
+resources:
+  jobs:
+    battery_desk:
+      name: battery-desk
+      max_concurrent_runs: 1
+      trigger:
+        pause_status: UNPAUSED
+        file_arrival:
+          url: /Volumes/workspace/battery_bronze/landing/prices/
+      tasks:
+        - task_key: fetch_grid
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          notebook_task: {notebook_path: ./pipeline/01_fetch_grid.py}
+        - task_key: fetch_weather
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          notebook_task: {notebook_path: ./pipeline/01b_fetch_weather.py}
+        - task_key: bronze
+          depends_on: [{task_key: fetch_grid}, {task_key: fetch_weather}]
+          run_if: ALL_DONE
+          notebook_task: {notebook_path: ./pipeline/02_bronze.py}
+        - task_key: silver
+          depends_on: [{task_key: bronze}]
+          notebook_task: {notebook_path: ./pipeline/03_silver.py}
+        - task_key: gold
+          depends_on: [{task_key: silver}]
+          notebook_task: {notebook_path: ./pipeline/04_gold.py}
+        - task_key: governance
+          depends_on: [{task_key: gold}]
+          notebook_task: {notebook_path: ./pipeline/05_governance.py}

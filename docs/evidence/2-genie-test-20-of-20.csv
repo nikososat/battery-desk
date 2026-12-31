@@ -1,0 +1,21 @@
+question_no,outcome,question,expected,genie_first_row,seconds
+1,right,What is the average habit profit per day across all days?,107514.65044410928,107514.65044410928,17.6
+2,right,How many losing days are there in the 'all' scenario?,8,8,10.4
+3,right,"What was the highest hourly price, and on which day?","623.81, 2026-12-04","2026-12-04, 623.81",10.4
+4,right,What was the lowest hourly price?,-50.0,-50.0,10.3
+5,right,How many days are in the battery_days table?,351,351,10.3
+6,right,What is the average profit in the least sunny scenario?,37426.635126050416,37426.635126050416,10.3
+7,right,What is the bad day profit in the windiest scenario?,-405.8941176470689,-405.8941176470689,10.3
+8,right,What was the total habit profit in July 2026?,3008946.617647059,3008946.617647059,10.4
+9,right,"On which day did the habit plan earn the most, and how much?","2026-12-04, 423469.62352941174","2026-12-04, 423469.62352941174",10.3
+10,right,"On which day did the habit plan do worst, and what was the result?","2026-12-21, -23411.000000000007","2026-12-21, -23411.000000000007",10.3
+11,right,What is the total profit of the best plan across all days?,46138173.438823506,4.6138173438823506E7,10.4
+12,right,"On average, how much more per day does the best plan earn than the habit plan?",23933.13713088654,23933.13713088646,10.4
+13,right,How many hours had a price of zero or below?,899,899,10.3
+14,right,What is the average price at hour 20?,202.52820512820514,202.52820512820514,10.3
+15,right,What is the average price at hour 13?,55.31686609686612,55.31686609686612,10.4
+16,right,What is the average hourly price on Saturdays and Sundays combined?,112.20011479591838,112.20011479591838,10.4
+17,right,What was the highest hourly wind generation in MW?,4126.0,4126.0,10.3
+18,right,What was the average hourly demand in August 2026?,6698.533602150537,6698.533602150537,10.4
+19,right,"On how many days could the best plan have earned more than 200,000 euros?",41,41,10.8
+20,right,What is the average habit profit on the 10 days with the highest average wind?,119861.48235294118,119861.48235294118,17.2

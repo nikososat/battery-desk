@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Battery Desk: energy trader simulation</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#07364a;--deep:#052a3a;--up:#0d4a62;--ink:#fff;--soft:#b9d9e2;--buy:#5fe3d0;--sell:#ff7a5c}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Commissioner,system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin-inline:auto;padding-inline:max(16px,3vw)}
+header{padding-top:24px;padding-bottom:16px;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,38px);line-height:1.1;margin:0 0 8px;font-weight:800}
+p{margin:0;max-width:66ch}.soft{color:var(--soft)}.b{color:var(--buy)}.r{color:var(--sell)}
+label{display:block;font-size:14px;color:var(--soft)}
+button,select{font:600 16px Commissioner,system-ui,sans-serif;min-height:44px;border-radius:8px;border:0;padding:0 16px;color:var(--ink);background:var(--up);cursor:pointer}
+button:hover{background:#125b78}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#play{background:#fff;color:#07364a}[aria-pressed=true]{background:#fff;color:#07364a}
+#scene{position:relative;background:#0a2230}
+#scene svg{display:block;width:100%;height:clamp(230px,38vw,430px)}
+#read{position:absolute;top:0;left:0;right:0;text-shadow:0 1px 8px #0008}
+#read .w{display:flex;justify-content:space-between;gap:16px;padding-top:14px}
+#now{font-size:clamp(30px,5vw,54px);font-weight:800;line-height:1}
+#act{max-width:30ch}#mix{flex:none;text-align:right;white-space:nowrap;font-size:15px;line-height:1.45}
+.deep{background:var(--deep);padding:18px 0 28px}
+#bars{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;height:210px;margin-top:12px}
+#bars button{position:relative;padding:0;min-height:0;height:100%;border-radius:3px;background:#0a3a4e;overflow:hidden}
+#bars button:hover{background:#0f4a62}
+#bars i{position:absolute;left:0;right:0;background:#7fa9b8}
+#bars .c i{background:var(--buy)}#bars .s i{background:var(--sell)}
+#bars .now{box-shadow:inset 0 0 0 2px #fff}
+#bars b{position:absolute;top:4px;left:0;right:0;font-size:13px;line-height:1;text-align:center}
+#hrs{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;font-size:13px;color:var(--soft);text-align:center;margin-top:4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.keep{display:flex;align-items:center;gap:8px;min-height:44px;font-size:16px;color:var(--ink);cursor:pointer}.keep input{flex:none;width:20px;height:20px;min-height:0;margin:0;accent-color:#5fe3d0}#bars .waste i{opacity:.4}#rk[hidden]{display:none}.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;margin-top:22px}#score{margin-top:18px;font-size:19px}form{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}form[hidden]{display:none}input{flex:1 1 260px;font:16px Commissioner,system-ui,sans-serif;min-height:44px;border-radius:8px;border:0;padding:0 14px;background:#fff;color:#07364a}#ans{white-space:pre-line}.scroll{overflow-x:auto}td,th{text-align:left;padding:6px 16px 6px 0;white-space:nowrap}
+.nums b{display:block;font-size:clamp(24px,4.6vw,46px);line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
+.nums span{font-size:15px;color:var(--soft)}
+section{padding:40px 0}
+#hist{display:block;width:100%;height:230px;margin-top:20px}
+#ans{margin-top:14px;font-size:19px;min-height:58px}
+footer{background:var(--deep);padding:24px 0 36px;font-size:14px;color:var(--soft)}footer a{color:#fff}footer p+p{margin-top:8px}
+
+:root{--buy:#ff7a5c;--sell:#5fe3d0;--store:#7cc4ff}.warn{color:#ffb39f}.me{color:#5fe3d0}
+[hidden]{display:none!important}
+#stat{display:flex;gap:28px}#stat b{display:block;font-size:24px;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums}#stat span{font-size:14px;color:var(--soft)}
+#mv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:760px}
+#mv button{min-height:72px;padding:8px 14px;text-align:left;font-size:22px;font-weight:800;line-height:1.2;color:#052a3a}
+#mv small{display:block;font-size:14px;font-weight:600;line-height:1.35;margin-top:2px}
+#buy{background:var(--buy)}#sell{background:var(--sell)}#pass{background:#dcebf0}
+#mv button:hover{filter:brightness(1.08)}#rt:focus{outline:none}#mv button:disabled{opacity:1;background:#0d3a4c;color:#9fc0cb;cursor:default;filter:none}
+#sums{margin-top:14px;max-width:80ch;color:var(--soft);font-variant-numeric:tabular-nums}#sums b{color:#fff;font-weight:600}
+#sums p{max-width:none}
+.g24{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px}
+.fc{height:46px;margin-top:4px}.fc i{align-self:end;border-radius:2px 2px 0 0;min-height:1px}.fc .on{outline:2px solid #fff;outline-offset:1px}
+.cap{display:flex;justify-content:space-between;gap:16px;font-size:14px;color:var(--soft);margin-top:14px}
+#px{height:210px;margin-top:4px}#px>*{position:relative;padding:0;min-height:0;min-width:0;height:100%;border-radius:3px;background:#0a3a4e;overflow:hidden}
+#px .un{background:#08303f}#px .on{box-shadow:inset 0 0 0 2px #fff}
+#px i{position:absolute;left:0;right:0;background:#7fa9b8}#px .c i{background:var(--buy)}#px .s i{background:var(--sell)}
+#px u{position:absolute;left:0;right:0;height:2px;background:#ffd98a}
+#px b{position:absolute;top:4px;left:0;right:0;font-size:13px;line-height:1;text-align:center}
+#hrs{margin-top:4px}.link{background:none;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:3px;font-weight:400;color:var(--soft)}.link:hover{background:none;color:#fff}
+#rev h2{text-wrap:balance}.pl{margin-top:16px}.pl .cap{margin:0 0 4px;font-size:16px;color:#fff}.pl .cap b{font-variant-numeric:tabular-nums}.pl .g24{height:22px}.pl i{background:#0d4a62;border-radius:2px}.pl .c{background:var(--buy)}.pl .s{background:var(--sell)}
+#go .main{background:#fff;color:#07364a}#say{margin-top:16px;font-size:19px}#note{margin-top:8px}
+button:disabled{opacity:.55;cursor:default}
+#wk{display:grid;grid-template-columns:repeat(7,minmax(132px,1fr));gap:18px;margin-top:20px;overflow-x:auto;padding-bottom:6px}
+#wk h3{margin:0 0 6px;font-size:16px;font-weight:600}#wk svg{display:block;width:100%;height:90px}#wk p{font-size:14px;color:var(--soft);line-height:1.45;margin-top:6px}#wk p b{color:#fff;font-weight:600}
+.tap>*{cursor:pointer}#px.tap>*:hover{background:#0f4a62}#px .pb{background:#6e3f3b}#px .ps{background:#17635f}#px.tap .pb:hover{background:#804842}#px.tap .ps:hover{background:#1b736e}
+#px s{position:absolute;left:12%;right:12%;background:#ffffff1f;border-radius:2px}#px em{position:absolute;left:0;right:0;bottom:4px;font-style:normal;font-size:13px;font-weight:600;line-height:1;text-align:center;color:#fff}
+#px .no i{background:#7fa9b8}#px .no{box-shadow:inset 0 0 0 2px #b9d9e288}
+#lv{height:26px;margin-top:4px}#lv i{align-self:end;background:var(--store);border-radius:2px 2px 0 0;min-height:1px}
+#adv{margin-top:16px}#adv summary{cursor:pointer;min-height:44px;display:list-item;padding:10px 0;color:var(--soft)}#adv summary:hover{color:#fff}#each{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}#each label{padding:8px 12px 10px;border-radius:8px;background:#6e3f3b;color:#fff;font-size:14px;font-weight:600}#each label.r{background:#17635f;color:#fff}#each input{display:block;flex:none;width:92px;margin-top:4px}.lims{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:16px}.lims label{display:flex;align-items:center;gap:10px;font-size:16px;color:#fff}.lims input{flex:none;width:92px}
+#est{margin-top:16px;max-width:76ch}#est b{font-weight:600}#lock{background:#fff;color:#07364a;margin-top:16px;padding:0 22px}
+.pl .n{background:none;box-shadow:inset 0 0 0 2px #b9d9e2}#cum{display:block;width:100%;height:220px;margin-top:20px}
+@media(max-width:620px){#hrs span:not(:nth-child(4n+1)){visibility:hidden}#hrs span{white-space:nowrap}.g24{gap:1px}#px{height:160px}#px b{font-size:0}#mix{font-size:14px}button,select{padding:0 12px}#mv{gap:6px}#mv button{padding:8px 10px;font-size:19px}#mv small{font-size:13px}#stat{gap:20px}#stat b{font-size:20px}}
+@media(prefers-reduced-motion:no-preference){#batt rect{transition:width .35s}}
+</style></head><body>
+<header class="w"><div><h1>Be the energy trader</h1><p class="soft" id="sub">You run a big battery in Greece. Buy, sell or pass, one hour at a time.</p><div class="row" id="modes"><button data-m="trader">Trader: bid for tomorrow</button><button data-m="hour">Easy: hour by hour</button><a href="./" style="color:#fff;padding:10px 4px">Back to Battery Desk</a></div></div><div id="stat"></div></header>
+<div id="scene"><svg viewBox="0 0 1200 430" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Greek coast with wind turbines, solar panels, a town and the battery">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop id="k0"/><stop id="k1" offset="1"/></linearGradient><linearGradient id="seaG" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2a93a8"/><stop offset="1" stop-color="#0f5a75"/></linearGradient><radialGradient id="gl"><stop stop-color="#fff3c4" stop-opacity=".9"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient></defs>
+<rect width="1200" height="430" fill="url(#sky)"/><g id="stars" fill="#fff"></g>
+<g id="sun"><circle r="110" fill="url(#gl)"/><circle r="34" fill="#fff0b0"/></g>
+<path d="M0 262Q120 190 250 236T520 214T800 240T1040 196T1200 232V330H0Z" fill="#5d8fa6"/>
+<rect y="268" width="1200" height="80" fill="url(#seaG)"/>
+<g stroke="#ffffff55" stroke-width="2"><path d="M620 290h70M760 306h90M560 318h60M900 288h60M700 330h50"/></g>
+<path d="M0 300Q90 214 230 226T480 296Q560 330 640 346L1200 340V430H0Z" fill="#c79a5b"/><path d="M0 300Q90 214 230 226T480 296Q400 300 330 330T0 372Z" fill="#dcb271"/>
+<path d="M0 372Q300 330 640 346T1200 330V430H0Z" fill="#8f9a4c"/>
+<g id="mills"></g><g id="panels"></g><g id="town"></g>
+<rect id="shade" width="1200" height="430" fill="#04141f" opacity="0" pointer-events="none"/><g id="lights"></g><g id="batt"></g>
+</svg><div id="read"><div class="w"><div><div id="now"></div><div id="act"></div></div><div id="mix"></div></div></div></div>
+<div class="deep"><div class="w">
+<div id="turn"><div id="mv"><button id="buy"></button><button id="sell"></button><button id="pass"></button></div><div id="sums" aria-live="polite"></div></div>
+<div id="bid" hidden><p id="bh" style="font-size:19px"></p><p class="soft" id="cmp" style="margin-top:8px"></p><p class="soft" id="gas" style="margin-top:8px"></p></div>
+<div id="rev" hidden><h2 id="rt" tabindex="-1"></h2><div id="plans"></div><p id="say"></p><p id="note" class="soft"></p><div class="row" id="go"></div></div>
+<div id="today"><div id="fcs"><div class="cap"><span>Sun forecast by hour</span><span id="fs"></span></div><div class="g24 fc" id="fsun"></div>
+<div class="cap"><span>Wind forecast by hour</span><span id="fw"></span></div><div class="g24 fc" id="fwind"></div></div><p id="nofc" class="soft" style="margin-top:14px" hidden>No weather forecast has been loaded for this day yet.</p>
+<div class="cap"><span id="pc">Price today, € per MWh</span><span style="color:#ffd98a" id="pk">Yellow line: past week’s average</span></div><div class="g24" id="px"></div><div id="hrs"></div>
+<div id="plan" hidden><div class="cap"><span>Battery level in your plan</span><span id="lt"></span></div><div class="g24" id="lv"></div>
+<details id="adv"><summary><span id="lh"></span></summary><p class="soft" style="margin-top:6px">Real traders set the highest price they will pay and the lowest they will accept, in € per MWh. A bid outside its limit is not accepted. Leave a box empty to take any price.</p><div class="lims"><label>All buying hours: at most €<input id="lb" type="number" inputmode="decimal" step="any" placeholder="any"></label><label>All selling hours: at least €<input id="ls" type="number" inputmode="decimal" step="any" placeholder="any"></label></div>
+<div id="each"></div></details><div id="est" aria-live="polite"></div><button id="lock">Lock in my bids</button></div><button class="link" id="pace" style="margin-right:24px"></button><button class="link" id="skip">Pass for the rest of the day</button></div>
+</div></div>
+<section class="w"><h2>The week before</h2><p class="soft" id="wt"></p><div id="wk" tabindex="0" role="group" aria-label="Prices and weather in the week before"></div></section>
+<div class="deep" id="season" hidden><div class="w" style="padding-top:20px"><h2>Your season so far</h2><p class="soft" id="ct"></p><div class="nums"><div><b id="q1"></b><span>your average day</span></div><div><b id="q2"></b><span>your worst day</span></div><div><b id="q3"></b><span>days that lost money</span></div></div><svg id="cum" role="img" aria-label="Running profit: you, your rival and the best possible plan"></svg></div></div>
+<section class="w"><h2>Start somewhere else</h2><p class="soft">You see the week before your first day, then play from there. A new game clears your results.</p><div class="row"><label for="mon" style="font-size:16px">Begin in</label><select id="mon"></select><button id="new">New game</button></div></section>
+<footer><div class="w"><p>A simulation, not financial advice. The battery holds 790 MWh and can buy or sell up to 330 MWh in an hour. It starts each day empty, and 15% of the power you buy is lost. Fees, wear and the battery’s own effect on prices are left out.</p>
+<p>In the real day-ahead market, traders send bids for all 24 hours before midday, Central European time. An auction then sets the prices for the next day. The real auction sets one for every 15 minutes, and this game uses hourly averages. Trader mode follows that order. Easy mode shows one hour at a time, which is a rule of the game, not how the market works.</p>
+<p>The robot expects tomorrow’s prices to match the past week’s average for each hour, and picks the best plan for those prices. The best possible plan knows the real prices, so nobody could match it every day. Later trading during the day, payments for keeping the grid stable and penalties for missed deliveries are left out.</p>
+<p>Weather is the real forecast made 48 hours before each hour, so it never knows more than a trader could at the deadline. It is averaged over eight places: Athens, Thessaloniki, Alexandroupoli, Larissa, Kozani, Karystos, Tripoli and Heraklion. <span id="wcov"></span><span id="cov"></span></p>
+<p>Prices: <a href="https://ember-energy.org/data/european-wholesale-electricity-price-data">Ember</a>, CC BY 4.0. Demand, wind and solar output: <a href="https://www.energy-charts.info">Energy-Charts</a>, CC BY 4.0. Forecasts: <a href="https://open-meteo.com/">Open-Meteo</a>, CC BY 4.0, averaged. Gas: <a href="https://www.worldbank.org/en/research/commodity-markets">World Bank Commodity Price Data</a>, CC BY 4.0, monthly averages. The landscape is an illustration.</p></div></footer>
+<script>{
+const $=i=>document.getElementById(i),P=330,CAP=790,EFF=.85,NS='http://www.w3.org/2000/svg',still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const sum=a=>a.reduce((x,y)=>x+y,0),avg=a=>sum(a)/a.length,full=v=>(v<=-.5?'−':'')+'€'+Math.round(Math.abs(v)).toLocaleString('en-GB'),eur=v=>Math.abs(v)<1e3?full(v):(v<0?'−':'')+'€'+(Math.abs(v)>=1e6?(Math.abs(v)/1e6).toFixed(2)+'m':(Math.abs(v)/1e3).toFixed(Math.abs(v)<1e4?1:0)+'k');
+const mwh=v=>(Math.round(v*10)/10).toLocaleString('en-GB'),pct=v=>Math.round(v/CAP*100)+'%',hh=h=>String(h).padStart(2,'0')+':00',days=n=>n+(n==1?' day':' days');
+const step=(e,a,p)=>{if(a==1){const g=Math.min(P,(CAP-e)/EFF);return[e+g*EFF,-g*p]}if(a==2){const g=Math.min(P,e);return[e-g,g*p]}return[e,0]};
+const sim=(p,pl)=>{let e=0,buy=0,sold=0,E=[0];pl.forEach((a,h)=>{const r=step(e,a,p[h]);e=r[0];if(a==1)buy-=r[1];if(a==2)sold+=r[1];E.push(e)});return{c:sold-buy,buy,sold,E}};
+const bestPlan=p=>{const m=new Map,f=(h,e)=>{if(h>23)return[0,0];const k=h+'|'+e.toFixed(1);if(m.has(k))return m.get(k);let b=[-1e18,0];for(const a of[0,1,2]){const[n,c]=step(e,a,p[h]);const v=c+f(h+1,n)[0];if(v>b[0]+1e-6)b=[v,a]}m.set(k,b);return b};let e=0,o=[];for(let h=0;h<24;h++){const a=f(h,e)[1];o.push(a);e=step(e,a,p[h])[0]}return o};
+const best=d=>d.b??={pl:bestPlan(d.p),get c(){return sim(d.p,this.pl).c}};
+const nice=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long'});
+const habit=()=>Array.from({length:24},(_,h)=>h>10&&h<14?1:h>18&&h<22?2:0);
+// scene
+const el=(g,n,a)=>{const x=document.createElementNS(NS,n);for(const k in a)x.setAttribute(k,a[k]);$(g).append(x);return x};
+for(let i=0;i<60;i++)el('stars','circle',{cx:(i*197)%1200,cy:(i*83)%190,r:i%5?1.2:2});
+const mills=[[90,268,.88],[205,232,.92],[320,252,.86],[425,284,.72]].map(([x,y,s])=>{const g=el('mills','g',{transform:`translate(${x} ${y}) scale(${s})`});g.innerHTML='<path d="M-4 0L-2 -104H2L4 0Z" fill="#f4f7f8"/><path d="M1 0L.5 -104H2L4 0Z" fill="#c3d0d6"/><g class="bl"><path d="M0 0Q7 -26 1 -58Q-4 -26 0 0" fill="#fff"/><path d="M0 0Q7 -26 1 -58Q-4 -26 0 0" fill="#e8eef1" transform="rotate(120)"/><path d="M0 0Q7 -26 1 -58Q-4 -26 0 0" fill="#dbe4e8" transform="rotate(240)"/></g><circle cy="-104" r="4.500" fill="#fff"/>';return g.querySelector('.bl')});
+for(let r=0;r<2;r++)for(let i=0;i<5;i++){const g=el('panels','g',{transform:`translate(${430+i*62-r*26} ${364+r*30})`});g.innerHTML='<path d="M8 22v8M44 22v8" stroke="#5a6230" stroke-width="3"/><path d="M12 0H58L46 22H0Z" fill="#1f5c93"/><path d="M12 0H58L52 11H6Z" fill="#3b86c4"/><path d="M27 0L15 22M43 0L31 22" stroke="#9fd0f0" stroke-width="1.200"/>'}
+const T=[[985,318,40,34],[1030,300,46,52],[1082,312,38,40],[1126,292,50,60],[1010,342,44,30],[1062,346,52,30],[1122,342,56,34]];
+T.forEach(([x,y,w,h],i)=>{el('town','rect',{x,y,width:w,height:h,fill:'#fbfaf5'});el('town','rect',{x:x+w*.62,y,width:w*.38,height:h,fill:'#d5dee2'});if(i==1||i==3)el('town','path',{d:`M${x+6} ${y}a${w/2-6} ${w/2-6} 0 0 1 ${w-12} 0Z`,fill:'#2f7fc1'});for(let k=0;k<2;k++)el('lights','rect',{x:x+7+k*14,y:y+12,width:7,height:9,fill:'#ffd98a'})});
+el('batt','ellipse',{cx:872,cy:414,rx:110,ry:9,fill:'#5e6a2e'});el('batt','rect',{x:775,y:330,width:190,height:82,rx:8,fill:'#e9eff1'});el('batt','rect',{x:965,y:348,width:9,height:46,rx:3,fill:'#c3d0d6'});el('batt','rect',{x:784,y:339,width:172,height:64,rx:4,fill:'#0b3344'});const fill=el('batt','rect',{x:784,y:339,width:0,height:64,rx:4,fill:'#5fe3d0'});for(let i=1;i<4;i++)el('batt','path',{d:`M${784+i*43} 339v64`,stroke:'#e9eff1','stroke-width':2,opacity:.55});const pc=el('batt','text',{x:870,y:380,'text-anchor':'middle','font-size':28,'font-weight':800,fill:'#fff',stroke:'#0b3344','stroke-width':5,'paint-order':'stroke'});
+const SK=[[0,'#071a33','#1d3d5e'],[5,'#12305a','#4d6d8c'],[6.8,'#4b7fb0','#ffb58a'],[9,'#4aa5d8','#cdeaf2'],[15,'#3f9dd6','#d6eef2'],[17.3,'#4d6fa8','#ff9a6e'],[19,'#142b55','#54597f'],[21,'#081c38','#1d3d5e'],[24,'#071a33','#1d3d5e']];
+const mix=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-k)+parseInt(b.substr(i,2),16)*k).toString(16).padStart(2,'0')).join('');
+// Game state: day index, hour to decide, today's choices, finished days. Anything later than the current hour must stay off the screen.
+let D=[],W={},G={},i=7,h=0,plan=Array(24).fill(0),log=[],last=null,span=null,mode='trader',ph='plan',lim={b:null,s:null,h:{}},run_=0;
+const KEY='battery-desk-game',key=()=>KEY+(mode=='hour'?'':'-trader');
+// bids outside the price limits are not accepted
+// an hour's own limit comes first, then the limit for all hours
+const cap=(a,k)=>a?lim.h?.[k]??(a==1?lim.b:lim.s):null;
+const eff=(p,pl)=>mode=='hour'?pl:pl.map((a,k)=>{const L=cap(a,k);return L!=null&&(a==1?p[k]>L:p[k]<L)?0:a});
+const limited=()=>lim.b!=null||lim.s!=null||Object.keys(lim.h??{}).length>0;
+const typical=n=>Array.from({length:24},(_,k)=>avg(D.slice(n-7,n).map(x=>x.p[k])));
+const rival=()=>mode=='hour'?['habit','daily habit']:['robot','robot'];
+const save=()=>{try{localStorage.setItem(KEY+'-mode',mode);if(ph!='run')localStorage.setItem(key(),JSON.stringify({d:D[i]?.d,h,plan,log,span,ph,lim}))}catch{}};
+const upTo=()=>sim(D[i].p,eff(D[i].p,plan).map((a,k)=>k<h?a:0));
+const result=(n,pl)=>{const d=D[n];return{d:d.d,me:sim(d.p,eff(d.p,pl)).c,habit:sim(d.p,habit()).c,robot:sim(d.p,bestPlan(typical(n))).c,best:best(d).c}};
+const share=(a,b)=>b>0?Math.max(0,Math.round(a/b*100)):0;
+// average amount paid for each MWh still in the battery
+const basis=()=>{let e=0,c=0;for(let k=0;k<h;k++){const[n,m]=step(e,plan[k],D[i].p[k]);if(plan[k]==1)c-=m;else if(n<e)c*=n/e;e=n}return e>.01?c/e:null};
+function sceneAt(hour,e,a){const d=D[i],x=hour+.5;let q=SK.findIndex(s=>s[0]>x)-1;const A=SK[q],B=SK[q+1],k=(x-A[0])/(B[0]-A[0]);$('k0').setAttribute('stop-color',mix(A[1],B[1],k));$('k1').setAttribute('stop-color',mix(A[2],B[2],k));
+const r=(x-6.5)/11,up=Math.sin(Math.PI*r),dark=Math.max(0,Math.min(.6,.45-up*1.6));$('sun').setAttribute('transform',`translate(${180+r*840} ${270-up*185}) scale(${.55+Math.sqrt(d.s[hour]/7600)*.8})`);$('sun').style.opacity=up>-.12?1:0;$('stars').style.opacity=dark*1.6;$('shade').setAttribute('opacity',dark);$('lights').style.opacity=dark>.25?1:0;
+fill.setAttribute('width',172*e/CAP);fill.setAttribute('fill','#7cc4ff');pc.textContent=pct(e);
+const g=v=>(v/1e3).toFixed(1)+' GW';$('mix').innerHTML=`<b>In this hour</b><br>Sun ${g(d.s[hour])}<br>Wind ${g(d.w[hour])}<br>Demand ${g(d.l[hour])}`}
+const btn=(b,t,s,off)=>{b.replaceChildren(t);const x=document.createElement('small');x.textContent=s;b.append(x);b.disabled=off};
+function sums(){const e=upTo().E[h],p=v=>{const x=document.createElement('p');x.innerHTML=v;return x},o=[];
+if(!last)o.push(p('<b>How it works:</b> in one hour you can buy up to 330 MWh. 15% is lost on the way in, so 280.5 MWh is stored, which is 36% of the battery.'));
+else{const{k,a,e0,e1,c,pr}=last,g=a==1?(e1-e0)/EFF:e0-e1,m=`${mwh(g)} MWh × ${pr<0?'−':''}€${Math.abs(pr).toFixed(2)}`;
+o.push(p(`<b>${hh(k)}</b> `+(a==1?`You bought ${m} = <b>${full(Math.abs(c))} ${c>0?'received':'paid'}</b>. 85% of it is stored: ${mwh(e0)} + ${mwh(e1-e0)} = ${mwh(e1)} of 790 MWh, so the battery is ${pct(e1)} full.`:a==2?`You sold ${m} = <b>${full(Math.abs(c))} ${c<0?'paid':'earned'}</b>. ${mwh(e0)} − ${mwh(g)} = ${mwh(e1)} of 790 MWh left, so the battery is ${pct(e1)} full.`:`You passed. The battery stays ${pct(e1)} full.`)))}
+const b=basis();if(b!=null)o.push(p(`The power in your battery cost ${full(b)} per MWh to store. Selling above that makes a profit.`));$('sums').replaceChildren(...o)}
+function turn(){const p=D[i].p[h],e=upTo().E[h],pr=full(p),[b,bc]=step(e,1,p),[s,sc]=step(e,2,p);
+$('now').textContent=hh(h)+'  '+pr;$('act').textContent='per MWh'+(p<0?', so buyers are paid to take power':'')+'. '+nice(D[i].d);sceneAt(h,e,h?plan[h-1]:0);
+const isFull=CAP-e<.01,isEmpty=e<.01;btn($('buy'),'Buy',isFull?'Battery is full':`${bc>0?'Get':'Pay'} ${eur(Math.abs(bc))}, ${pct(e)} to ${pct(b)}`,isFull);
+btn($('sell'),'Sell',isEmpty?'Battery is empty':`${sc<0?'Pay':'Earn'} ${eur(Math.abs(sc))}, ${pct(e)} to ${pct(s)}`,isEmpty);btn($('pass'),'Pass','Stay at '+pct(e),false);sums()}
+// price chart: the scale uses only the week before and the hours already seen
+function chart(){const bidding=ph=='plan'&&mode=='trader',d=D[i],n=bidding?-1:Math.min(h,23),seen=d.p.slice(0,n+1),wk=D.slice(i-7,i),ty=typical(i),mn=ty.map((_,k)=>Math.min(...wk.map(x=>x.p[k]))),mx=ty.map((_,k)=>Math.max(...wk.map(x=>x.p[k]))),tr=mode=='trader',ok=eff(d.p,plan),all=[...seen,...ty,...(tr?[...mn,...mx]:[])],hi=Math.max(...all,50),lo=Math.min(...all,0),R=82/(hi-lo),EE=sim(d.p,ok).E;$('px').classList.toggle('tap',bidding);$('pc').textContent=bidding?'Tap an hour once to buy, twice to sell':'Price, € per MWh';$('pk').textContent=tr?'Past week: yellow average, pale range':'Yellow line: past week’s average';
+$('px').replaceChildren(...d.p.map((_,k)=>{const c=document.createElement(bidding?'button':'div'),open=k<=n,y=document.createElement('u');y.style.bottom=(ty[k]-lo)*R+'%';c.className=!open?'un':k==h?'on':ok[k]&&EE[k]!=EE[k+1]?['','c','s'][plan[k]]:plan[k]?'no':'';
+if(tr){const g=document.createElement('s');g.style.bottom=(mn[k]-lo)*R+'%';g.style.height=Math.max((mx[k]-mn[k])*R,1)+'%';c.append(g);if(!open||k==h)c.className=(k==h&&open?'on ':open?'':'un ')+['','pb','ps'][plan[k]]}
+if(bidding){const w=['pass','buy','sell'][plan[k]],t=document.createElement('b'),m=document.createElement('em');t.textContent=Math.round(ty[k]);t.style.color='#ffd98a';const L=cap(plan[k],k);m.textContent=innerWidth<900||w=='pass'?'':L!=null?w+' '+L:w;c.append(t,m);c.setAttribute('aria-label',`${hh(k)}, ${w}${L!=null?(plan[k]==1?' at most €':' at least €')+L:''}. Past week average ${full(ty[k])}`);c.id='p'+k;c.onclick=()=>{plan[k]=(plan[k]+1)%3;if(lim.h)delete lim.h[k];chart();fields();book();save();$('p'+k).focus({preventScroll:true})}}
+if(open){const p=d.p[k],q=document.createElement('i'),t=document.createElement('b');q.style.bottom=(Math.min(p,0)-lo)*R+'%';q.style.height=Math.max(Math.abs(p)*R,1)+'%';t.textContent=Math.round(p);c.append(q,t);c.title=`${hh(k)}, ${full(p)}`}
+c.append(y);return c}));
+const w=W[d.d];$('fcs').hidden=!w;$('nofc').hidden=!!w;const f=(id,key,max,col)=>$(id).replaceChildren(...(w?w[key]:Array(24).fill(0)).map((v,k)=>{const x=document.createElement('i');x.style.height=Math.min(100,(v??0)/max*100)+'%';x.style.background=k<n?col+'77':col;if(k==h&&!bidding)x.className='on';return x}));f('fsun','r',1000,'#ffd98a');f('fwind','w',40,'#cfe6ee');
+if(bidding){$('fs').textContent=w?`${Math.min(...w.t)} to ${Math.max(...w.t)}°C, cloud ${Math.round(avg(w.c))}%`.replace(/-(?=\d)/g,'−'):'';$('fw').textContent=w?`${Math.round(avg(w.w))} km/h on average`:'';return}
+$('fs').textContent=w?`${hh(n)}: ${w.r[n]} W/m², ${w.t[n]}°C`:'No forecast';$('fw').textContent=w?`${hh(n)}: ${w.w[n]} km/h`:'No forecast'}
+const wx=d=>{const w=W[d];return w?`Cloud ${Math.round(avg(w.c))}%, wind ${Math.round(avg(w.w))} km/h, ${Math.min(...w.t)} to ${Math.max(...w.t)}°C`.replace(/-(?=\d)/g,'−'):'No forecast loaded'};
+function week(){const wk=D.slice(i-7,i),v=wk.flatMap(d=>d.p),hi=Math.max(...v,50),lo=Math.min(...v,0),y=p=>4+(hi-p)/(hi-lo)*82;
+const gap=Math.round((Date.parse(D[i].d)-Date.parse(wk[0].d))/864e5)-7;$('wt').textContent=`Hourly prices, all on one scale, with the forecast for each day.${gap>0?` ${days(gap)} without complete data ${gap==1?'is':'are'} left out.`:''}`;
+$('wk').replaceChildren(...wk.map(d=>{const c=document.createElement('div');c.innerHTML=`<h3>${new Date(d.d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</h3><svg viewBox="0 0 240 90" preserveAspectRatio="none" aria-hidden="true">${d.p.map((p,k)=>`<rect x="${k*10+.7}" width="8.600" y="${y(Math.max(p,0))}" height="${Math.max(1,Math.abs(y(p)-y(0)))}" fill="${p<0?'#7cc4ff':'#7fa9b8'}"/>`).join('')}</svg><p><b>${full(Math.min(...d.p))}</b> at ${hh(d.p.indexOf(Math.min(...d.p)))}, <b>${full(Math.max(...d.p))}</b> at ${hh(d.p.indexOf(Math.max(...d.p)))}</p><p>${wx(d.d)}</p>`;return c}));$('wk').scrollLeft=1e4}
+// Gas comes as monthly averages, out early the next month. Use only a month that was already out on the bidding day.
+const gas=d=>{const q=new Date(d+'T12:00Z');q.setUTCDate(q.getUTCDate()-1);const back=q.getUTCDate()>6?1:2;q.setUTCDate(1);q.setUTCMonth(q.getUTCMonth()-back);const m=q.toISOString().slice(0,7),n=q.toLocaleDateString('en-GB',{month:'long',timeZone:'UTC'});q.setUTCMonth(q.getUTCMonth()-1);const a=G[m],b=G[q.toISOString().slice(0,7)];if(!a||!b)return'';const c=Math.round((a/b-1)*100);return`European gas averaged $${a.toFixed(1)} per MMBtu in ${n}, ${Math.abs(c)<2?'about the same as':Math.abs(c)+'% '+(c>0?'more':'less')+' than'} the month before. Expensive gas usually lifts evening prices, when gas plants run.`};
+const vol=(d,pl)=>{const E=sim(d.p,pl).E;let b=0,s=0;E.slice(1).forEach((e,k)=>{const x=e-E[k];if(x>0)b+=x/EFF;else s-=x});return{b,s,E}};
+const exact=v=>`${v<0?'−':''}€${Math.abs(v).toFixed(2)}`;
+// one small box for each chosen hour; empty means the limit for all hours, or any price
+function fields(){$('each').replaceChildren(...plan.flatMap((a,k)=>{if(!a)return[];const l=document.createElement('label'),x=document.createElement('input');l.className=a==2?'r':'';l.append(`${hh(k)} ${a==1?'buy, at most €':'sell, at least €'}`);x.type='number';x.step='any';x.inputMode='decimal';x.id='l'+k;x.value=lim.h?.[k]??'';x.placeholder=(a==1?lim.b:lim.s)??'any';x.oninput=e=>{const v=num(e);lim.h??={};if(v==null)delete lim.h[k];else lim.h[k]=v;chart();book();save()};l.append(x);return[l]}))}
+// the trader's desk: what the plan does to the battery, and how it would have done last week
+function book(){const v=vol({p:typical(i)},plan),wk=D.slice(i-7,i).map(d=>sim(d.p,eff(d.p,plan)).c),none=!plan.some(a=>a),lost=v.E.findIndex((e,k)=>k<24&&plan[k]&&v.E[k+1]==e);
+$('lv').replaceChildren(...v.E.slice(1).map(e=>{const x=document.createElement('i');x.style.height=e/CAP*100+'%';return x}));const nl=plan.filter((a,k)=>cap(a,k)!=null).length;$('lh').textContent='Advanced: price limits'+(nl?` (${nl==1?'1 bid has one':nl+' bids have one'})`:'');$('lt').textContent=none?'Empty all day':`Peak ${pct(Math.max(...v.E))}`;
+const o=[];if(none)o.push('Choose the hours you think will be cheap to buy and expensive to sell. You can also lock in nothing and sit the day out.');else{o.push(`<b>Your plan:</b> buy ${mwh(v.b)} MWh, lose 15%, and sell ${mwh(v.s)} MWh. One full hour of buying stores 330 × 0.85 = 280.5 of 790 MWh, or 36%.`);o.push(`<b>On the past 7 days</b> this plan would have made ${eur(avg(wk))} a day on average. The worst day was ${eur(Math.min(...wk))} and the best was ${eur(Math.max(...wk))}.`);
+if(lost>=0)o.push(`<span class="warn">${hh(lost)} does nothing: the battery is already ${plan[lost]==1?'full':'empty'}.</span>`);if(v.E[24]>.5)o.push(`<span class="warn">${mwh(v.E[24])} MWh would be left unsold at midnight, and it earns nothing.</span>`)}
+$('est').innerHTML=o.map(x=>`<p style="max-width:none;margin-top:6px">${x}</p>`).join('');$('lock').textContent=none?'Sit this day out':'Lock in my bids'}
+function desk(){const d=D[i],y=D[i-1],near=Date.parse(d.d)-Date.parse(y.d)<9e7,eve=new Date(Date.parse(d.d+'T12:00Z')-864e5).toISOString().slice(0,10);$('now').textContent='Bids for '+nice(d.d);$('act').textContent=`It is midday on ${nice(eve)}. The auction is about to close.`;i--;sceneAt(12,0,0);i++;if(!near)$('mix').innerHTML='';
+if(near)$('mix').querySelector('b').textContent='Right now';$('bh').innerHTML='Plan all 24 hours of tomorrow, <b>before anyone knows the prices</b>. The past week and the weather forecast are your clues.';
+const w=W[d.d],p=D.slice(i-7,i).map(x=>W[x.d]).filter(Boolean),m=k=>avg(p.map(x=>avg(x[k]))),rel=(k,a,b)=>{const c=Math.round((avg(w[k])/m(k)-1)*100);return Math.abs(c)<5?`about the same ${a}`:`${Math.abs(c)}% ${c>0?'more':'less'} ${a}`},dt=w&&p.length?Math.round(avg(w.t)-m('t')):0;
+$('cmp').textContent=(w&&p.length?`Compared with the past week, the forecast has ${rel('r','sun')}, ${rel('w','wind')} and is ${dt?Math.abs(dt)+'°C '+(dt>0?'warmer':'colder'):'about as warm'}. `:'')+'More sun and wind usually mean cheaper power.';$('gas').textContent=gas(d.d);$('lb').value=lim.b??'';$('ls').value=lim.s??'';$('adv').open=limited();fields();book()}
+function strip(name,pl,c,asked){const x=document.createElement('div');x.className='pl';const E=sim(D[i].p,pl).E;x.innerHTML=`<div class="cap"><span>${name}</span><b>${eur(c)}</b></div><div class="g24">${pl.map((a,k)=>`<i class="${asked&&asked[k]&&!a?'n':E[k]==E[k+1]?'':['','c','s'][a]}"></i>`).join('')}</div>`;return x}
+function reveal(){const d=D[i],r=result(i,plan),ok=eff(d.p,plan),run=sim(d.p,ok),B=best(d).pl;$('now').textContent=nice(d.d);$('act').textContent='The day is over.';sceneAt(23,run.E[24],0);
+const left=D.length-1-i;$('plans').hidden=!!span;
+if(span){$('rt').textContent=`Your plan over ${days(span.n)}: ${eur(span.me)}`;$('say').textContent=`The ${rival()[1]} made ${eur(span[rival()[0]])} and the best possible plans made ${eur(span.best)}. You reached ${share(span.me,span.best)}% of the best, and lost money on ${days(span.lost)}.`;$('note').textContent=`${nice(span.a)} to ${nice(span.b)}, with the same hours${limited()?' and limits':''} every day.`}
+else{$('rt').textContent=`You made ${eur(r.me)} on ${nice(d.d)}`;const tr=mode=='trader';$('plans').replaceChildren(strip('You <span class="soft">(<span class="b">buy</span>, <span class="r">sell</span>)</span>',ok,r.me,plan),tr?strip('Robot: expects the past week’s average',bestPlan(typical(i)),r.robot):strip('Daily habit: buy 11 to 13, sell 19 to 21',habit(),r.habit),strip('Best possible',B,r.best));
+$('say').textContent=r.best>.5?`You reached ${share(r.me,r.best)}% of the best possible day.`+(tr?r.me>r.robot+500?' You beat the robot.':r.me<r.robot-500?' The robot beat you.':' You tied with the robot.':''):'Nobody could have made money that day.';
+const av=a=>{let g=0,c=0;B.forEach((x,k)=>{if(x!=a)return;const E=sim(d.p,B).E,m=a==1?(E[k+1]-E[k])/EFF:E[k]-E[k+1];g+=m;c+=m*d.p[k]});return c/g};
+const vv=vol(d,ok),miss=plan.filter((a,k)=>a&&!ok[k]).length;$('note').textContent=(tr&&vv.b?`Your sums: bought ${mwh(vv.b)} MWh at ${exact(run.buy/vv.b)} = ${full(run.buy)}${vv.s?`, sold ${mwh(vv.s)} MWh at ${exact(run.sold/vv.s)} = ${full(run.sold)}. Profit: ${full(run.sold)} − ${run.buy<0?'('+full(run.buy)+')':full(run.buy)} = ${full(run.c)}`:''}. `:'')+(miss?`${miss==1?'1 bid was':miss+' bids were'} not accepted, because the price was outside your limit. `:'')+(run.E[24]>.5?`You still had ${mwh(run.E[24])} MWh at midnight. It earns nothing, because every day starts empty. `:'')+(r.best>.5&&B.includes(1)&&B.includes(2)?`The best plan bought at ${full(av(1))} per MWh on average and sold at ${full(av(2))}.`:'')}
+const none=!plan.some(a=>a),mk=(t,f,m,off)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;if(m)b.className='main';b.disabled=!!off;return b},go=[];
+if(left>0){go.push(mk(`${mode=='trader'?'Bid for':'Play'} ${nice(D[i+1].d)}`,()=>{i++;h=0;ph='plan';lim={b:null,s:null,h:{}};plan=Array(24).fill(0);last=span=null;show();scrollTo({top:0,behavior:still?'auto':'smooth'})},1));
+if(left>=7)go.push(mk('Keep my plan for a week',()=>keep(7),0,none));if(left>=30)go.push(mk('Keep it for a month',()=>keep(30),0,none));go.push(mk(`Keep it to the end of the year (${days(left)})`,()=>keep(left),0,none))}
+else{const T=k=>sum(log.map(x=>x[k]));$('note').textContent+=` That was the last day. Over ${days(log.length)} you made ${eur(T('me'))}, which is ${share(T('me'),T('best'))}% of the best possible.`}
+$('go').replaceChildren(...go)}
+function keep(n){const r=Array.from({length:n},(_,k)=>result(i+1+k,plan)),T=k=>sum(r.map(x=>x[k]));log.push(...r);span={n,a:r[0].d,b:r.at(-1).d,me:T('me'),habit:T('habit'),robot:T('robot'),best:T('best'),lost:r.filter(x=>x.me<-1).length};i+=n;show();$('rt').focus({preventScroll:true});$('rev').scrollIntoView({block:'nearest'})}
+function stat(){const T=k=>sum(log.map(x=>x[k])),c=(b,s)=>`<div><b>${b}</b><span>${s}</span></div>`;$('stat').innerHTML=(h<24&&(mode=='hour'||ph=='run')?c(eur(upTo().c),'today so far'):'')+(log.length?c(eur(T('me')),`total, ${days(log.length)}`)+c(share(T('me'),T('best'))+'%','of the best possible'):'');
+$('season').hidden=log.length<2;if(log.length<2)return;const [rk,rn]=rival(),mm=log.map(x=>x.me);$('q1').textContent=eur(avg(mm));$('q2').textContent=eur(Math.min(...mm));$('q3').textContent=`${mm.filter(x=>x<-1).length} of ${mm.length}`;
+const S=$('cum'),w=S.clientWidth,H=220,cu=k=>{let t=0;return[0,...log.map(x=>t+=x[k])]},Y={best:cu('best'),[rk]:cu(rk),me:cu('me')},v=Object.values(Y).flat(),hi=Math.max(...v),lo=Math.min(...v,0),y=z=>8+(hi-z)/(hi-lo||1)*(H-34);S.setAttribute('viewBox',`0 0 ${w} ${H}`);
+S.innerHTML=`<path d="M0 ${y(0)}H${w}" stroke="#b9d9e255"/>`+[['best','#b9d9e2',2],[rk,'#ffd98a',2],['me','#5fe3d0',4]].map(([k,c,q])=>`<path d="M${Y[k].map((z,n)=>`${(n/log.length*w).toFixed(1)} ${y(z).toFixed(1)}`).join('L')}" fill="none" stroke="${c}" stroke-width="${q}" stroke-linejoin="round"/>`).join('')+`<text x="0" y="${H-4}" fill="#b9d9e2" font-size="14">${nice(log[0].d)}</text><text x="${w}" y="${H-4}" text-anchor="end" fill="#b9d9e2" font-size="14">${nice(log.at(-1).d)}</text>`;
+$('ct').innerHTML=`Running profit. <b class="me">You ${eur(T('me'))}</b>, <b style="color:#ffd98a">${rn} ${eur(T(rk))}</b>, <b>best possible ${eur(T('best'))}</b>.`}
+function show(){const tr=mode=='trader',over=h>23,bidding=tr&&ph=='plan',live=tr&&ph=='run';document.querySelectorAll('#modes button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.m==mode);b.disabled=live});
+$('turn').hidden=over||tr;$('bid').hidden=$('plan').hidden=!bidding;$('rev').hidden=!over;$('today').hidden=!!span;$('skip').hidden=over||bidding;$('pace').hidden=!live;$('skip').textContent=live?'Skip to the result':'Pass for the rest of the day';
+$('sub').textContent=over?'Compare your day, then choose what to do next.':tr?'You trade for a big battery in Greece. Bid today, find out tomorrow.':'You run a big battery in Greece. Buy, sell or pass, one hour at a time.';
+if(over)reveal();else if(bidding)desk();else if(!live)turn();if(live)hourLive();chart();if(!live)week();stat();save()}
+function hourLive(){const e=upTo().E[h],n=eff(D[i].p,plan)[h];$('now').textContent=hh(h)+'  '+full(D[i].p[h]);$('act').textContent='per MWh. '+(plan[h]?n?['','Buying','Selling'][n]:'Bid not accepted':'Resting')+'. '+nice(D[i].d);sceneAt(h,e,n)}
+let pace=340;try{pace=+localStorage.getItem(KEY+'-pace')||340}catch{}
+const showPace=()=>{$('pace').textContent=pace>340?'Play faster':'Play slower'};
+const settle=()=>{clearTimeout(run_);h=24;ph='done';log.push(result(i,plan));show();$('rt').focus({preventScroll:true});$('rev').scrollIntoView({block:'nearest'})};
+function lock(){ph='run';h=0;last=null;const go=()=>{show();run_=setTimeout(()=>{h++;h>23?settle():go()},h?pace:pace*2)};if(still)return settle();go();$('scene').scrollIntoView({block:'start',behavior:'smooth'})}
+function move(a){if(h>23||mode!='hour')return;const e0=upTo().E[h],[e1,c]=step(e0,a,D[i].p[h]);if(a&&Math.abs(e1-e0)<.01)return;plan[h]=a;last={k:h,a,e0,e1,c,pr:D[i].p[h]};h++;if(h>23)log.push(result(i,plan));show();if(h>23)$('rt').focus({preventScroll:true})}
+$('buy').onclick=()=>move(1);$('sell').onclick=()=>move(2);$('pass').onclick=()=>move(0);$('skip').onclick=()=>{if(mode=='trader')return settle();while(h<24){plan[h]=0;h++}log.push(result(i,plan));show();$('rev').scrollIntoView({block:'nearest'})};
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||e.target.closest('select,input'))return;const a={b:1,s:2,p:0}[e.key.toLowerCase()];if(a!=null&&D.length)move(a)});
+const begin=n=>{i=n;h=0;plan=Array(24).fill(0);log=[];last=span=null;ph='plan';lim={b:null,s:null,h:{}};show()};
+const restore=()=>{i=7;h=0;plan=Array(24).fill(0);log=[];last=span=null;ph='plan';lim={b:null,s:null,h:{}};try{const s=JSON.parse(localStorage.getItem(key())),n=D.findIndex(x=>x.d==s.d);if(n>6&&s.plan.length==24&&Array.isArray(s.log)){i=n;h=s.h;plan=s.plan;log=s.log;span=s.span;ph=s.ph??'plan';lim=s.lim??lim}}catch{}};
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{if(mode==b.dataset.m)return;save();mode=b.dataset.m;restore();show()});
+const num=e=>e.target.value.trim()===''||isNaN(+e.target.value)?null:+e.target.value;$('lb').oninput=e=>{lim.b=num(e);chart();fields();book();save()};$('ls').oninput=e=>{lim.s=num(e);chart();fields();book();save()};$('lock').onclick=lock;$('pace').onclick=()=>{pace=pace>340?340:680;try{localStorage.setItem(KEY+'-pace',pace)}catch{}showPace()};showPace();
+$('new').onclick=()=>{begin(+$('mon').value);scrollTo({top:0,behavior:still?'auto':'smooth'})};
+$('hrs').innerHTML=Array.from({length:24},(_,k)=>`<span>${k}</span>`).join('');
+let was=0,ang=0;function tick(ts){const dt=Math.min(60,ts-was);was=ts;if(!still){ang+=dt*.02*(.3+D[i].w[Math.min(h,23)]/500);mills.forEach((m,k)=>m.setAttribute('transform',`translate(0 -104) rotate(${ang+k*37})`))}requestAnimationFrame(tick)}
+const load=f=>fetch(f).then(r=>{if(!r.ok)throw 0;return r.json()});
+Promise.all([load('days.json'),load('weather.json').catch(()=>({})),load('gas.json').catch(()=>({}))]).then(([d,w,g])=>{D=d;W=w;G=g;const wd=Object.keys(W).sort();if(wd.length&&wd.length<D.length)$('wcov').textContent=`This version has forecasts from ${nice(wd[0])} to ${nice(wd.at(-1))}. `;const seen=new Set;D.forEach((x,n)=>{const m=x.d.slice(0,7);if(n<7||seen.has(m))return;seen.add(m);$('mon').append(new Option(new Date(x.d+'T12:00').toLocaleDateString('en-GB',{month:'long'}),n))});
+$('cov').textContent=`The game covers ${D.length} days, ${nice(D[0].d)} to ${nice(D.at(-1).d)} 2026. Days with missing hours and clock-change days are left out.`;
+try{mode=localStorage.getItem(KEY+'-mode')??'trader'}catch{}restore();
+show();$('wk').scrollLeft=1e4;let ww=0;new ResizeObserver(()=>{if(ww==innerWidth)return;ww=innerWidth;document.querySelector('#scene svg').setAttribute('viewBox',innerWidth<620?'340 30 660 400':'0 0 1200 430');stat()}).observe($('scene'));requestAnimationFrame(tick)}).catch(()=>{$('now').textContent='The price data did not load. Reload to try again.'});
+}</script></body></html>

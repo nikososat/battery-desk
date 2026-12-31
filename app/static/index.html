@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Battery Desk: Greece's biggest battery in 2026</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#07364a;--deep:#052a3a;--up:#0d4a62;--ink:#fff;--soft:#b9d9e2;--buy:#5fe3d0;--sell:#ff7a5c}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Commissioner,system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin-inline:auto;padding-inline:max(16px,3vw)}
+header{padding-top:24px;padding-bottom:16px;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,38px);line-height:1.1;margin:0 0 8px;font-weight:800}
+p{margin:0;max-width:66ch}.soft{color:var(--soft)}.b{color:var(--buy)}.r{color:var(--sell)}
+label{display:block;font-size:14px;color:var(--soft)}
+button,select{font:600 16px Commissioner,system-ui,sans-serif;min-height:44px;border-radius:8px;border:0;padding:0 16px;color:var(--ink);background:var(--up);cursor:pointer}
+button:hover{background:#125b78}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#play{background:#fff;color:#07364a}[aria-pressed=true]{background:#fff;color:#07364a}
+.deep{background:var(--deep);padding:18px 0 28px}
+#bars{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;height:210px;margin-top:12px}
+#bars button{position:relative;padding:0;min-height:0;height:100%;border-radius:3px;background:#0a3a4e;overflow:hidden}
+#bars button:hover{background:#0f4a62}
+#bars i{position:absolute;left:0;right:0;background:#7fa9b8}
+#bars .c i{background:var(--buy)}#bars .s i{background:var(--sell)}
+#bars .now{box-shadow:inset 0 0 0 2px #fff}
+#bars b{position:absolute;top:4px;left:0;right:0;font-size:13px;line-height:1;text-align:center}
+#hrs{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;font-size:13px;color:var(--soft);text-align:center;margin-top:4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.keep{display:flex;align-items:center;gap:8px;min-height:44px;font-size:16px;color:var(--ink);cursor:pointer}.keep input{flex:none;width:20px;height:20px;min-height:0;margin:0;accent-color:#5fe3d0}#bars .waste i{opacity:.4}#rk[hidden]{display:none}.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;margin-top:22px}#score{margin-top:18px;font-size:19px}form{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}form[hidden]{display:none}input{flex:1 1 260px;font:16px Commissioner,system-ui,sans-serif;min-height:44px;border-radius:8px;border:0;padding:0 14px;background:#fff;color:#07364a}#ans{white-space:pre-line}.scroll{overflow-x:auto}td,th{text-align:left;padding:6px 16px 6px 0;white-space:nowrap}
+.nums b{display:block;font-size:clamp(24px,4.6vw,46px);line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
+.nums span{font-size:15px;color:var(--soft)}
+section{padding:40px 0}
+#hist{display:block;width:100%;height:230px;margin-top:20px}
+#ans{margin-top:14px;font-size:19px;min-height:58px}
+footer{background:var(--deep);padding:24px 0 36px;font-size:14px;color:var(--soft)}footer a{color:#fff}footer p+p{margin-top:8px}
+
+:root{--buy:#ff7a5c;--sell:#5fe3d0}[hidden]{display:none!important}
+#scene{position:relative;background:#0a2230}#scene svg{display:block;width:100%;height:clamp(300px,36vw,430px)}#hero{position:absolute;inset:0;background:linear-gradient(90deg,#052a3acc,#052a3a66 55%,transparent)}#hero .w{padding-top:clamp(20px,3.4vw,44px)}#hero p{max-width:44ch;font-size:19px;margin:10px 0 18px}
+a.go{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:#fff;color:#07364a;font-weight:600;text-decoration:none}
+#bars{height:230px}#bars b{color:#fff}.cap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;font-size:14px;color:var(--soft);margin-top:18px}
+.pick{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin-top:20px}
+#mon{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;height:230px;margin-top:8px}
+#mon button{position:relative;padding:0;height:100%;min-height:0;border-radius:4px;background:#0a3a4e;overflow:hidden}#mon button:hover{background:#0f4a62}
+#mon button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #fff;color:#fff}
+#mon i{position:absolute;left:14%;right:14%;bottom:26px;border-radius:3px 3px 0 0}#mon .bp{background:#ffffff2e}#mon .me{background:#5fe3d0}#mon .me.neg{background:#ff7a5c}
+#mon b,#mon span{position:absolute;left:0;right:0;text-align:center;font-size:13px;line-height:1}#mon b{top:6px;font-weight:800;color:#fff}#mon span{bottom:7px;font-weight:400;color:var(--soft)}
+#gf{margin-top:18px}#ans{min-height:30px}
+@media(max-width:620px){#hrs span:not(:nth-child(4n+1)){visibility:hidden}#hrs span{white-space:nowrap}#bars{gap:1px;height:180px}#bars b{font-size:0}#mon{gap:2px}#mon b{font-size:0}#mon span{font-size:12px}button,select{padding:0 12px}}
+</style></head><body>
+<header id="scene" style="display:block;padding:0"><svg viewBox="0 0 1200 430" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Greek coast with wind turbines, solar panels, a town and the battery">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop id="k0"/><stop id="k1" offset="1"/></linearGradient><linearGradient id="seaG" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2a93a8"/><stop offset="1" stop-color="#0f5a75"/></linearGradient><radialGradient id="gl"><stop stop-color="#fff3c4" stop-opacity=".9"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient></defs>
+<rect width="1200" height="430" fill="url(#sky)"/><g id="stars" fill="#fff"></g>
+<g id="sun"><circle r="110" fill="url(#gl)"/><circle r="34" fill="#fff0b0"/></g>
+<path d="M0 262Q120 190 250 236T520 214T800 240T1040 196T1200 232V330H0Z" fill="#5d8fa6"/>
+<rect y="268" width="1200" height="80" fill="url(#seaG)"/>
+<g stroke="#ffffff55" stroke-width="2"><path d="M620 290h70M760 306h90M560 318h60M900 288h60M700 330h50"/></g>
+<path d="M0 300Q90 214 230 226T480 296Q560 330 640 346L1200 340V430H0Z" fill="#c79a5b"/><path d="M0 300Q90 214 230 226T480 296Q400 300 330 330T0 372Z" fill="#dcb271"/>
+<path d="M0 372Q300 330 640 346T1200 330V430H0Z" fill="#8f9a4c"/>
+<g id="mills"></g><g id="panels"></g><g id="town"></g>
+<rect id="shade" width="1200" height="430" fill="#04141f" opacity="0" pointer-events="none"/><g id="lights"></g><g id="batt"></g>
+</svg><div id="hero"><div class="w"><h1>Battery Desk</h1><p>What would Greece’s biggest battery have earned in 2026? Buy power when it’s cheap, sell it when it’s dear, using real prices, sun, wind and demand.</p><a class="go" href="trader">Play the trader simulation</a></div></div></header>
+<div class="deep"><div class="w" style="padding-top:20px"><h2 id="gh">Ask the desk</h2><p class="soft" id="gs">Answers worked out from the data.</p><div class="row" id="qs"></div><form id="gf" hidden><input id="gq" maxlength="300" aria-label="Your question for Genie" placeholder="Or ask about this data in your own words"><button id="gb">Ask Genie</button></form><p id="ans" aria-live="polite"></p><div class="scroll"><table id="gt"></table></div></div></div>
+<section class="w"><h2>One plan, every day</h2><p class="soft">What if you didn’t trade each day, but kept the same hours all year? Tap an hour once to <b class="b">buy</b>, twice to <b class="r">sell</b>, three times to clear.</p>
+<div class="pick"><div><label for="which">Which days</label><select id="which"></select></div><button id="habit">Daily habit: buy 11 to 13, sell 19 to 21</button><button id="clear">Clear</button></div>
+<div class="cap"><span id="bc"></span></div><div id="bars"></div><div id="hrs"></div>
+<p id="re" style="margin-top:20px;font-size:19px"></p>
+<div id="rk"><div class="nums" aria-live="polite"><div><b id="r1"></b><span>average day</span></div><div><b id="r2"></b><span>result on a bad day (1 in 20 is worse)</span></div><div><b id="r3"></b><span>days that lost money</span></div></div>
+<p id="sh" style="margin-top:18px;font-size:19px"></p>
+<div class="cap"><span>How the days were spread, from worst to best</span></div><svg id="hist" role="img" aria-label="Distribution of daily profit" style="margin-top:0"></svg></div></section>
+<div class="deep" id="ms"><div class="w" style="padding-top:20px"><h2>Month by month</h2><p class="soft">Average profit per day with your plan, in front of the best possible. Choose a month to see its days above.</p><div id="mon"></div></div></div>
+<section class="w"><h2>Could you do better?</h2><p style="margin-bottom:16px">Here one plan repeats every day. In the trader simulation you bid for tomorrow before anyone knows the prices, using the weather forecast, and compete with a robot.</p><a class="go" href="trader">Play the trader simulation</a></section>
+<footer><div class="w"><p>A simulation, not financial advice. The battery holds 790 MWh and can buy or sell up to 330 MWh in an hour. It starts each day empty, and 15% of the power you buy is lost. Fees, wear and the battery’s own effect on prices are left out. The best possible plan knows all the day’s prices in advance.</p><p id="cov"></p><p>Prices: <a href="https://ember-energy.org/data/european-wholesale-electricity-price-data">Ember</a>, CC BY 4.0. Demand, wind and solar: <a href="https://www.energy-charts.info">Energy-Charts</a>, CC BY 4.0. Rearranged into Greek local time. The landscape is an illustration.</p></div></footer>
+<script>{
+const $=i=>document.getElementById(i),P=330,CAP=790,EFF=.85,NS='http://www.w3.org/2000/svg';
+// scene
+const el=(g,n,a)=>{const x=document.createElementNS(NS,n);for(const k in a)x.setAttribute(k,a[k]);$(g).append(x);return x};
+for(let i=0;i<60;i++)el('stars','circle',{cx:(i*197)%1200,cy:(i*83)%190,r:i%5?1.2:2});
+const mills=[[90,268,.88],[205,232,.92],[320,252,.86],[425,284,.72]].map(([x,y,s])=>{const g=el('mills','g',{transform:`translate(${x} ${y}) scale(${s})`});g.innerHTML='<path d="M-4 0L-2 -104H2L4 0Z" fill="#f4f7f8"/><path d="M1 0L.5 -104H2L4 0Z" fill="#c3d0d6"/><g class="bl"><path d="M0 0Q7 -26 1 -58Q-4 -26 0 0" fill="#fff"/><path d="M0 0Q7 -26 1 -58Q-4 -26 0 0" fill="#e8eef1" transform="rotate(120)"/><path d="M0 0Q7 -26 1 -58Q-4 -26 0 0" fill="#dbe4e8" transform="rotate(240)"/></g><circle cy="-104" r="4.500" fill="#fff"/>';return g.querySelector('.bl')});
+for(let r=0;r<2;r++)for(let i=0;i<5;i++){const g=el('panels','g',{transform:`translate(${430+i*62-r*26} ${364+r*30})`});g.innerHTML='<path d="M8 22v8M44 22v8" stroke="#5a6230" stroke-width="3"/><path d="M12 0H58L46 22H0Z" fill="#1f5c93"/><path d="M12 0H58L52 11H6Z" fill="#3b86c4"/><path d="M27 0L15 22M43 0L31 22" stroke="#9fd0f0" stroke-width="1.200"/>'}
+const T=[[985,318,40,34],[1030,300,46,52],[1082,312,38,40],[1126,292,50,60],[1010,342,44,30],[1062,346,52,30],[1122,342,56,34]];
+T.forEach(([x,y,w,h],i)=>{el('town','rect',{x,y,width:w,height:h,fill:'#fbfaf5'});el('town','rect',{x:x+w*.62,y,width:w*.38,height:h,fill:'#d5dee2'});if(i==1||i==3)el('town','path',{d:`M${x+6} ${y}a${w/2-6} ${w/2-6} 0 0 1 ${w-12} 0Z`,fill:'#2f7fc1'});for(let k=0;k<2;k++)el('lights','rect',{x:x+7+k*14,y:y+12,width:7,height:9,fill:'#ffd98a'})});
+el('batt','ellipse',{cx:872,cy:414,rx:110,ry:9,fill:'#5e6a2e'});el('batt','rect',{x:775,y:330,width:190,height:82,rx:8,fill:'#e9eff1'});el('batt','rect',{x:965,y:348,width:9,height:46,rx:3,fill:'#c3d0d6'});el('batt','rect',{x:784,y:339,width:172,height:64,rx:4,fill:'#0b3344'});const fill=el('batt','rect',{x:784,y:339,width:0,height:64,rx:4,fill:'#5fe3d0'});for(let i=1;i<4;i++)el('batt','path',{d:`M${784+i*43} 339v64`,stroke:'#e9eff1','stroke-width':2,opacity:.55});const pc=el('batt','text',{x:870,y:380,'text-anchor':'middle','font-size':28,'font-weight':800,fill:'#fff',stroke:'#0b3344','stroke-width':5,'paint-order':'stroke'});
+// a sunny midday with a full battery
+$('k0').setAttribute('stop-color','#3f9dd6');$('k1').setAttribute('stop-color','#d6eef2');$('sun').setAttribute('transform','translate(690 92)');$('stars').style.opacity=0;$('lights').style.opacity=0;fill.setAttribute('width',172);fill.setAttribute('fill','#7cc4ff');pc.textContent='';
+const frame=()=>$('scene').querySelector('svg').setAttribute('viewBox',innerWidth<620?'340 30 660 400':'0 0 1200 430');frame();addEventListener('resize',frame);
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches){const spin=t=>{mills.forEach((m,i)=>m.setAttribute('transform',`translate(0 -104) rotate(${t*.03+i*37})`));requestAnimationFrame(spin)};requestAnimationFrame(spin)}
+let D=[],S=[],sel='all',SETS={};
+const sum=a=>a.reduce((x,y)=>x+y,0),eur=v=>(v<=-.5?'−':'')+'€'+(Math.abs(v)<1e3?Math.round(Math.abs(v)):Math.abs(v)>=1e6?(Math.abs(v)/1e6).toFixed(2)+'m':Math.round(Math.abs(v)/1e3)+'k');
+const avg=a=>sum(a)/a.length;
+const step=(e,a,p)=>{if(a==1){const g=Math.min(P,(CAP-e)/EFF);return[e+g*EFF,-g*p]}if(a==2){const g=Math.min(P,e);return[e-g,g*p]}return[e,0]};
+const sim=(p,pl)=>{let e=0,buy=0,sold=0,E=[0];pl.forEach((a,h)=>{const r=step(e,a,p[h]);e=r[0];if(a==1)buy-=r[1];if(a==2)sold+=r[1];E.push(e)});return{c:sold-buy,buy,sold,E}};
+const bestPlan=p=>{const m=new Map,f=(h,e)=>{if(h>23)return[0,0];const k=h+'|'+e.toFixed(1);if(m.has(k))return m.get(k);let b=[-1e18,0];for(const a of[0,1,2]){const[n,c]=step(e,a,p[h]);const v=c+f(h+1,n)[0];if(v>b[0]+1e-6)b=[v,a]}m.set(k,b);return b};let e=0,o=[];for(let h=0;h<24;h++){const a=f(h,e)[1];o.push(a);e=step(e,a,p[h])[0]}return o};
+const best=d=>d.b??={pl:bestPlan(d.p),get c(){return sim(d.p,this.pl).c}};
+const nice=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long'});
+const habit=()=>Array.from({length:24},(_,h)=>h>10&&h<14?1:h>18&&h<22?2:0);
+let plan=habit();
+const month=(m,o)=>new Date(m+'-15T12:00').toLocaleDateString('en-GB',{month:o});
+function bars(){const p=Array.from({length:24},(_,h)=>avg(S.map(d=>d.p[h]))),hi=Math.max(...p,50),lo=Math.min(...p,0),R=82/(hi-lo);$('bc').textContent=`Average price for each hour, € per MWh: ${SETS[sel][0].toLowerCase().replace(/^[a-z]+$/,x=>x[0].toUpperCase()+x.slice(1))}`;
+$('bars').replaceChildren(...p.map((v,h)=>{const b=document.createElement('button'),i=document.createElement('i'),n=document.createElement('b'),a=plan[h];b.id='h'+h;b.className=['','c','s'][a];b.setAttribute('aria-label',`${h}:00, average €${Math.round(v)}, ${['pass','buy','sell'][a]}`);i.style.bottom=(Math.min(v,0)-lo)*R+'%';i.style.height=Math.max(Math.abs(v)*R,1)+'%';n.textContent=Math.round(v);b.append(i,n);b.onclick=()=>{plan[h]=(plan[h]+1)%3;upd();$('h'+h).focus({preventScroll:true})};return b}))}
+function risk(){const none=!plan.some(a=>a);$('rk').hidden=$('ms').hidden=none;$('re').textContent=none?'Your plan is empty. Choose cheap hours to buy and dearer hours to sell.':'';if(none)return;
+const v=S.map(d=>sim(d.p,plan).c).sort((a,b)=>a-b),n=v.length,top=avg(S.map(d=>best(d).c));$('r1').textContent=eur(avg(v));$('r2').textContent=eur(v[Math.floor(n*.05)]);$('r3').textContent=v.filter(x=>x<-1).length+' of '+n;
+$('sh').textContent=`That is ${eur(sum(v))} in total, or ${Math.max(0,Math.round(avg(v)/top*100))}% of the best possible.`;
+const V=$('hist'),W=V.clientWidth,H=230,lo=Math.min(v[0],0),hi=Math.max(v[n-1],1e4),N=W<600?24:44,c=Array(N).fill(0),X=x=>(x-lo)/(hi-lo)*W;v.forEach(x=>c[Math.min(N-1,Math.floor((x-lo)/(hi-lo)*N))]++);const m=Math.max(...c);V.setAttribute('viewBox',`0 0 ${W} ${H}`);
+const T=(x,s,a)=>`<text x="${x}" y="220" fill="#b9d9e2" font-size="14" text-anchor="${a}">${s}</text>`;
+V.innerHTML=c.map((k,i)=>{const y=k?Math.max(3,k/m*170):0;return`<rect x="${i*W/N+1}" y="${200-y}" width="${W/N-2}" height="${y}" fill="${lo+(i+.5)*(hi-lo)/N<0?'#ff7a5c':'#5fe3d0'}"/>`}).join('')+`<path d="M0 200H${W}" stroke="#b9d9e2"/>`+T(W,eur(hi)+' profit','end')+(lo<-1&&X(0)>70?T(0,eur(lo),'start'):'')+(X(0)<W-170?T(Math.max(X(0),14),'€0','middle'):'')}
+function months(){const M=[...new Set(D.map(d=>d.d.slice(0,7)))].map(m=>{const x=D.filter(d=>d.d.startsWith(m));return{m,me:avg(x.map(d=>sim(d.p,plan).c)),top:avg(x.map(d=>best(d).c))}}),hi=Math.max(...M.map(x=>x.top));
+$('mon').replaceChildren(...M.map(x=>{const b=document.createElement('button'),q=(c,v)=>{const i=document.createElement('i');i.className=c;i.style.height=Math.max(1,Math.abs(v)/hi*68)+'%';return i},n=document.createElement('b'),s=document.createElement('span');n.textContent=eur(x.me);s.textContent=month(x.m,innerWidth<620?'narrow':'short');b.append(q('bp',x.top),q('me'+(x.me<0?' neg':''),x.me),n,s);b.setAttribute('aria-pressed',sel==x.m);b.setAttribute('aria-label',`${month(x.m,'long')}: ${eur(x.me)} a day, best possible ${eur(x.top)}`);b.onclick=()=>{sel=sel==x.m?'all':x.m;$('which').value=sel;upd()};return b}))}
+function upd(){S=SETS[sel][1];bars();risk();months()}
+$('habit').onclick=()=>{plan=habit();upd()};$('clear').onclick=()=>{plan=Array(24).fill(0);upd()};$('which').onchange=e=>{sel=e.target.value;upd()};
+// Genie answers in Markdown. Show bold, code, headings and bullets as real elements, never as raw HTML.
+const num=x=>Number(x).toLocaleString('en-GB',{maximumFractionDigits:2});
+function rich(box,text){box.replaceChildren(...text.trim().split(/\n+/).map(line=>{const d=document.createElement('div'),h=/^#{1,6}\s+/.test(line);
+line=line.replace(/^#{1,6}\s+/,'').replace(/^\s*[-*]\s+/,'• ').replace(/(?<![\d.,])\d+\.\d{3,}(?![\d.])/g,num);
+line.split(/(\*\*.+?\*\*|`[^`]+`)/).forEach(x=>{const bold=/^\*\*.+\*\*$/.test(x),code=/^`.+`$/.test(x);if(bold||h&&x){const b=document.createElement('strong');b.textContent=bold?x.slice(2,-2):x;d.append(b)}else d.append(code?x.slice(1,-1):x)});return d}))}
+const UNIT={eur_mwh:'€/MWh',eur:'€',mwh:'MWh',mw:'MW'};
+function head(c){const u=Object.keys(UNIT).find(k=>c.toLowerCase().endsWith('_'+k));let n=(u?c.slice(0,-u.length-1):c).replaceAll('_',' ').trim();n=n.replace(/\bavg\b/gi,'average');return n[0].toUpperCase()+n.slice(1)+(u?` (${UNIT[u]})`:'')}
+function cell(v){if(v==null)return'–';const x=String(v);if(/^\d{4}-\d\d-\d\d(T00:00:00(\.0+)?(Z|\+00:00)?)?$/.test(x))return new Date(x.slice(0,10)+'T00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+return/^-?\d+(\.\d+)?(E[+-]?\d+)?$/i.test(x)&&(/[.E]/i.test(x)||Math.abs(x)>=1e4)?num(x):x}
+$('gf').onsubmit=async e=>{e.preventDefault();const text=$('gq').value.trim();if(text.length<3)return;$('gb').disabled=true;$('gt').replaceChildren();$('ans').textContent='Genie is thinking…';
+try{const r=await fetch('ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})}),j=await r.json();if(!r.ok)throw 0;rich($('ans'),j.text);if(j.table){const row=(a,t)=>{const x=document.createElement('tr');a.forEach(v=>{const c=document.createElement(t);c.textContent=t=='th'?head(v):cell(v);x.append(c)});return x};$('gt').append(row(j.table.columns,'th'),...j.table.rows.map(a=>row(a,'td')))}}catch{$('ans').textContent='Genie could not answer that. Try again in a moment.'}$('gb').disabled=false};
+
+const chips=(q,f)=>$('qs').replaceChildren(...q.map(x=>{const b=document.createElement('button');b.type='button';b.textContent=x[0];b.onclick=()=>f(x);return b}));
+// With Genie the buttons send tested questions. Without it they show answers worked out here.
+function ask(genie){if(genie){$('gh').textContent='Ask Genie';$('gs').textContent='Genie turns your question into a query on the gold tables. The habit plan buys at 11 to 13 and sells at 19 to 21 every day. Pick a question, or write your own.';$('gf').hidden=false;
+return chips([['Which month was most profitable?'],['What was the highest hourly price, and on which day?'],['How many hours had a price of zero or below?'],['On which day did the habit plan do worst, and what was the result?'],['What is the average profit in the least sunny scenario?']],([q])=>{if($('gb').disabled)return;$('gq').value=q;$('gf').requestSubmit()})}
+const say=f=>$('ans').textContent=f(),mean=k=>{const x=SETS[k][1].flatMap(d=>d.p);return Math.round(avg(x))};
+const Q=[['Which day could have earned the most?',()=>{const b=[...D].sort((a,b)=>best(b).c-best(a).c)[0];return`${nice(b.d)}. A perfect plan would have made ${eur(best(b).c)}, with prices between €${Math.min(...b.p)} and €${Math.max(...b.p)} per MWh.`}],['Does wind make power cheaper?',()=>`On these days, yes. The windiest tenth averaged €${mean('windy')} per MWh, against €${mean('calm')} on the calmest tenth. Season and demand play a part too.`],['How often was power free?',()=>{const x=D.flatMap(d=>d.p);return`In ${x.filter(p=>p<=0).length} of ${x.length.toLocaleString('en-GB')} hours the price was zero or below. In ${x.filter(p=>p<0).length} of those, producers paid to get rid of it.`}]];chips(Q,x=>say(x[1]));say(Q[1][1])}
+$('hrs').innerHTML=Array.from({length:24},(_,i)=>`<span>${i}</span>`).join('');
+fetch('days.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{D=j;const n=Math.round(D.length*.1),top=(k,d)=>[...D].sort((a,b)=>d*(sum(a[k])-sum(b[k]))).slice(0,n);
+SETS={all:['The whole year',D],calm:['Calmest days (10%)',top('w',1)],windy:['Windiest days (10%)',top('w',-1)],dull:['Least sunny days (10%)',top('s',1)]};
+const add=(l,k)=>{const g=document.createElement('optgroup');g.label=l;k.forEach(x=>g.append(new Option(SETS[x][0],x)));$('which').append(g)},ms=[...new Set(D.map(d=>d.d.slice(0,7)))];ms.forEach(m=>SETS[m]=[month(m,'long'),D.filter(d=>d.d.startsWith(m))]);add('Year',['all']);add('By weather',['calm','windy','dull']);add('By month',ms);
+$('cov').textContent=`Covers ${D.length} days from ${nice(D[0].d)} to ${nice(D.at(-1).d)} 2026. Clock-change days and days with missing data are left out.`;
+upd();fetch('config.json').then(r=>r.json()).then(c=>ask(c.genie)).catch(()=>ask(false));let w=innerWidth;new ResizeObserver(()=>{if(w!=innerWidth){w=innerWidth;risk();months()}}).observe(document.body)}).catch(()=>{$('bc').textContent='The price data did not load. Reload to try again.'});
+}</script></body></html>

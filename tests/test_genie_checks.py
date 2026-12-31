@@ -16,13 +16,13 @@ D = T.gold_battery_days(M).cache()
 for name, df in {"market_hours": M, "battery_days": D, "risk_summary": T.gold_risk(D)}.items():
     T.describe(df).write.mode("overwrite").option("path", f"/tmp/bd-warehouse/{name}").saveAsTable(name)
     assert all(r.comment for r in s.sql(f"DESCRIBE {name}").collect()), "every gold column needs a comment"
-assert len(C.QUESTIONS) == 20
+assert len(C.QUESTIONS) == 21
 for question, sql in C.QUESTIONS:
     want = list(s.sql(sql.replace(C.G + ".", "")).first())
     assert all(w is not None for w in want), question
     assert C.mark(want, [[str(w) for w in want]]), "the right answer must pass"
     assert C.mark(want, [["x"] + [str(round(w, 2)) if isinstance(w, float) else str(w) for w in want]]), "rounding must pass"
-    assert not C.mark(want, [[str(w * 1.01 + 1) if not isinstance(w, dt.date) else "2020-01-01" for w in want]]), "a wrong answer must fail"
+    assert not C.mark(want, [[str(w * 1.01 + 1) if isinstance(w, (int, float)) else "2020-01" + "-01" * isinstance(w, dt.date) for w in want]]), "a wrong answer must fail"
     print(f"{question:85} {want}")
 assert not C.mark([5], []) and not C.mark([5], [[None]]) and not C.mark([349], [["350"]])
 print("GENIE CHECKS PASSED")

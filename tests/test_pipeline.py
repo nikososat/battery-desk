@@ -1,5 +1,5 @@
 """Runs the table logic on real files. Usage: python tests/test_pipeline.py <folder with the data files>"""
-import glob, json, os, sys
+import glob, json, os, sys, tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pipeline"))
 import transforms as T
 from pyspark.sql import SparkSession, functions as F
@@ -25,7 +25,7 @@ assert M.count() == 24 * D.count()
 assert D.where("habit_profit_eur > best_profit_eur + 1").count() == 0, "habit can't beat the best plan"
 bad = H.withColumn("price_eur_mwh", F.when((F.col("day") == "2026-02-02") & (F.col("hour") == 3), 99999.0).otherwise(F.col("price_eur_mwh")))
 assert T.day_checks(bad).where("day = '2026-02-02'").first().passed is False, "out-of-range price should fail the day"
-D.toPandas().to_json("/tmp/bdp/days_out.json", orient="records", date_format="iso")
+D.toPandas().to_json(os.path.join(tempfile.gettempdir(), "days_out.json"), orient="records", date_format="iso")
 # Weather: raw replies with the 48-hour forecast, one file read twice, and one place missing for one hour.
 W = s.read.text(glob.glob(data + "/weather_*.json"), wholetext=True).withColumnRenamed("value", "raw").withColumn("source_file", F.lit("a")).withColumn("ingested_at", F.lit("2026-12-22").cast("timestamp"))
 w1, w2 = T.silver_weather(W).cache(), T.silver_weather(W.unionByName(W.withColumn("source_file", F.lit("b"))))

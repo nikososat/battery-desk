@@ -1,13 +1,18 @@
-"""Tests the app with a stand-in for Databricks. Usage: python tests/test_app.py <days.json> [--serve]"""
+"""Tests the app with a stand-in for Databricks. Usage: python tests/test_app.py [days.json] [--serve]"""
 import json, os, sys, types as t
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"))
 import app as A
 from databricks.sdk.service.sql import StatementState as S
 from fastapi.testclient import TestClient
-rows = [[json.dumps(d)] for d in json.load(open(sys.argv[1]))]
-folder = os.path.dirname(os.path.abspath(sys.argv[1]))
+given = [a for a in sys.argv[1:] if a.endswith(".json")]
+source = given[0] if given else os.path.join(os.path.dirname(os.path.abspath(__file__)), "app_data", "days.json")
+rows = [[json.dumps(d)] for d in json.load(open(source))]
+folder = os.path.dirname(os.path.abspath(source))
 def side(name): p = os.path.join(folder, name); return json.load(open(p)) if os.path.exists(p) else {}
 extra = {"weather_forecast": [[json.dumps({"d": d, **v})] for d, v in side("weather.json").items()], "gas_monthly": [[json.dumps({"m": m, "v": v})] for m, v in side("gas.json").items()]}
+cover = {"first": "2026-01-01", "last": "2026-12-21", "published": 348, "excluded": 9}
+fresh = [{"source": n, "newest": d, "stale": st, "checked": "2026-12-31"} for n, d, st in (("prices", "2026-12-22", True), ("wind, solar and demand", "2026-12-21", True), ("weather forecasts", "2026-12-28", False), ("gas", None, True))]
+extra |= {"data_coverage": [[json.dumps(cover)]], "source_freshness": [[json.dumps(f)] for f in fresh]}
 N = t.SimpleNamespace; calls = []
 class SQL:
     fail = False
@@ -28,6 +33,7 @@ sql.fail = False; r = c.get("/days.json"); assert r.status_code == 200 and len(r
 n = len(calls); c.get("/days.json"); assert len(calls) == n, "second read should come from the cache"
 assert "Ask the desk" in c.get("/").text and "energy trader" in c.get("/trader").text
 assert c.get("/weather.json").json() == side("weather.json") and c.get("/gas.json").json() == side("gas.json")
+assert c.get("/coverage.json").json() == cover and c.get("/freshness.json").json() == fresh
 assert c.get("/config.json").json() == {"genie": False}
 assert c.post("/ask", json={"text": "hello there"}).status_code == 404
 os.environ["GENIE_SPACE_ID"] = "g"; a = c.post("/ask", json={"text": "hello there"}).json(); assert a["table"]["rows"][0][2] == "8" and "Profit by month" not in a["text"]

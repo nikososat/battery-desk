@@ -30,6 +30,11 @@ COLUMN_COMMENTS = {
     "temp_c": "Forecast temperature, degrees Celsius", "wind_kmh": "Forecast wind speed at 10 m, km per hour",
     "sun_wm2": "Forecast sunlight reaching the ground, W per square metre", "cloud_pct": "Forecast cloud cover, percent",
     "month": "Month, as yyyy-MM", "gas_usd_mmbtu": "Average natural gas price in Europe for the month, US dollars per MMBtu",
+    "source": "Where the data comes from", "newest_complete_day": "Newest day with all 24 hours from this source. For gas, the end of the newest month",
+    "days_behind": "Days between the newest complete day and the day of the check", "stale_after_days": "Days behind at which this source counts as stale",
+    "is_stale": "True if the source is further behind than allowed", "checked_on": "Date of the check, Greek time",
+    "first_day": "First day in gold", "last_day": "Last day in gold", "days_checked": "Calendar days checked, including days without any data",
+    "days_published": "Days that passed the quality check and are in gold", "days_excluded": "Days that failed the check and are not in gold",
     "losing_days": "Number of days when the habit plan lost money",
 }
 
@@ -106,12 +111,15 @@ def market_hours(prices: DataFrame, grid: DataFrame, start: str) -> DataFrame:
 
 
 def day_checks(hours: DataFrame) -> DataFrame:
-    """The gate between silver and gold: one verdict per day, with the reason if it fails."""
+    """The gate between silver and gold: one verdict per calendar day, with the reason if it fails.
+    A date with no rows at all still gets a verdict, so a gap can't hide."""
+    calendar = hours.agg(F.min("day").alias("a"), F.max("day").alias("b")).select(F.explode(F.expr("sequence(a, b)")).alias("day"))
     d = hours.groupBy("day").agg(
         F.count("*").alias("n"), F.countDistinct("hour").alias("n_hours"),
         F.sum(F.when(F.col("price_eur_mwh").isNull() | ~F.col("price_eur_mwh").between(PRICE_MIN, PRICE_MAX), 1).otherwise(0)).alias("bad_prices"),
         F.sum(F.when(F.col("wind_mw").isNull() | F.col("solar_mw").isNull() | F.col("load_mw").isNull(), 1).otherwise(0)).alias("no_grid"),
     )
+    d = calendar.join(d, "day", "left").fillna(0, ["n", "n_hours", "bad_prices", "no_grid"])
     reason = (
         F.when((F.col("n") != 24) | (F.col("n_hours") != 24), F.concat(F.lit("needs 24 hours, has "), F.col("n")))
         .when(F.col("bad_prices") > 0, "price missing or out of range")
@@ -128,6 +136,34 @@ def quality_run(checks: DataFrame) -> DataFrame:
         failed("24 hours").alias("wrong_hours"), failed("price").alias("bad_price"), failed("wind, solar").alias("no_grid_data"),
         F.max("day").alias("newest_day"),
     ).withColumn("run_at", F.current_timestamp()).withColumn("gate_open", F.col("passed") >= 0.9 * F.col("days"))
+
+
+# How many days old the newest complete day may be before a source counts as stale. Gas is a monthly average.
+STALE_AFTER = {"prices": 3, "wind, solar and demand": 3, "weather forecasts": 3, "gas": 75}
+
+
+def source_freshness(prices: DataFrame, grid: DataFrame, weather: DataFrame, gas: DataFrame, today: str) -> DataFrame:
+    """The newest complete day of each source, and how far behind today it is. Quality says whether the data is right; this says whether it is recent."""
+    whole = lambda d: d.groupBy("day").agg(F.countDistinct("hour").alias("n")).where("n = 24").agg(F.max("day").alias("newest_complete_day"))
+    local = prices.where("price_eur_mwh is not null").select(F.to_date("ts_local").alias("day"), F.hour("ts_local").alias("hour"))
+    athens = F.from_utc_timestamp("ts_utc", TZ)
+    power = grid.dropna(subset=["wind_mw", "solar_mw", "load_mw"]).select(F.to_date(athens).alias("day"), F.hour(athens).alias("hour"))
+    now = F.lit(today).cast("date")
+    found = {"prices": whole(local), "wind, solar and demand": whole(power), "weather forecasts": whole(weather.where(F.col("day") <= now)),
+             "gas": gas.agg(F.last_day(F.to_date(F.max("month"), "yyyy-MM")).alias("newest_complete_day"))}
+    out = None
+    for name, d in found.items():
+        row = d.select(F.lit(name).alias("source"), "newest_complete_day", F.when(F.col("newest_complete_day").isNotNull(), F.greatest(F.datediff(now, "newest_complete_day"), F.lit(0))).alias("days_behind"),
+                       F.lit(STALE_AFTER[name]).alias("stale_after_days"))
+        out = row if out is None else out.unionByName(row)
+    return out.withColumn("is_stale", F.coalesce(F.col("days_behind") > F.col("stale_after_days"), F.lit(True))).withColumn("checked_on", now)
+
+
+def coverage(checks: DataFrame) -> DataFrame:
+    """One row: which dates gold covers, and how many calendar days were left out."""
+    good = F.when(F.col("passed"), F.col("day"))
+    return checks.agg(F.min(good).alias("first_day"), F.max(good).alias("last_day"), F.count("*").alias("days_checked"),
+                      F.count(good).alias("days_published"), F.sum(F.when(F.col("passed"), 0).otherwise(1)).alias("days_excluded"))
 
 
 def describe(df: DataFrame) -> DataFrame:

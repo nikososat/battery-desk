@@ -38,6 +38,10 @@ FROM (SELECT day, array_sort(collect_list(struct(hour, temp_c, wind_kmh, sun_wm2
       FROM {table} GROUP BY day)
 ORDER BY day
 """
+COVERAGE_SQL = ("SELECT to_json(named_struct('first', cast(first_day AS string), 'last', cast(last_day AS string), "
+                "'published', days_published, 'excluded', days_excluded)) AS j FROM {table}")
+FRESH_SQL = ("SELECT to_json(named_struct('source', source, 'newest', cast(newest_complete_day AS string), 'stale', is_stale, "
+             "'checked', cast(checked_on AS string))) AS j FROM {table}")
 GAS_SQL = "SELECT to_json(named_struct('m', month, 'v', gas_usd_mmbtu)) AS j FROM {table} ORDER BY month"
 
 
@@ -93,6 +97,16 @@ def weather():
 @app.get("/gas.json")
 def gas():
     return cached("gas", GAS_SQL, "gas_monthly", lambda b: json.dumps({r["m"]: r["v"] for r in json.loads(b)}))
+
+
+@app.get("/coverage.json")
+def coverage():
+    return cached("coverage", COVERAGE_SQL, "data_coverage", lambda b: json.dumps(json.loads(b)[0]))
+
+
+@app.get("/freshness.json")
+def freshness():
+    return cached("freshness", FRESH_SQL, "source_freshness")
 
 
 @app.get("/config.json")

@@ -1,0 +1,35 @@
+{
+ "snapshot": "1 January to 22 December 2026",
+ "queries": {
+  "bronze price rows": "SELECT count(*) FROM workspace.battery_bronze.prices_raw",
+  "bronze grid files": "SELECT count(*) FROM workspace.battery_bronze.grid_raw",
+  "bronze weather files": "SELECT count(*) FROM workspace.battery_bronze.weather_raw",
+  "silver price hours": "SELECT count(*) FROM workspace.battery_silver.prices",
+  "silver grid hours": "SELECT count(*) FROM workspace.battery_silver.grid",
+  "silver weather hours": "SELECT count(*) FROM workspace.battery_silver.weather_forecast",
+  "calendar days checked": "SELECT count(*) FROM workspace.battery_silver.day_checks",
+  "days passed": "SELECT count(*) FROM workspace.battery_silver.day_checks WHERE passed",
+  "gold hours": "SELECT count(*) FROM workspace.battery_gold.market_hours",
+  "gold days": "SELECT count(*) FROM workspace.battery_gold.battery_days",
+  "gold weather days": "SELECT count(DISTINCT day) FROM workspace.battery_gold.weather_forecast",
+  "average habit profit per day": "SELECT avg(habit_profit_eur) FROM workspace.battery_gold.battery_days",
+  "average best profit per day": "SELECT avg(best_profit_eur) FROM workspace.battery_gold.battery_days",
+  "losing days": "SELECT losing_days FROM workspace.battery_gold.risk_summary WHERE scenario = 'all'"
+ },
+ "values": {
+  "bronze price rows": 8496,
+  "bronze grid files": 2,
+  "bronze weather files": 12,
+  "silver price hours": 8496,
+  "silver grid hours": 8567,
+  "silver weather hours": 8688,
+  "calendar days checked": 357,
+  "days passed": 348,
+  "gold hours": 8352,
+  "gold days": 348,
+  "gold weather days": 362,
+  "average habit profit per day": 108247.82116294796,
+  "average best profit per day": 132256.38557555774,
+  "losing days": 8
+ }
+}

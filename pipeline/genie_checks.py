@@ -1,4 +1,4 @@
-"""The Genie test: 20 questions, the SQL that gives the right answer, and a strict marker.
+"""The Genie test: 21 questions, the SQL that gives the right answer, and a strict marker.
 
 Right answers are worked out from the gold tables on every run, so the test stays valid when new data arrives.
 """
@@ -6,6 +6,7 @@ import datetime as dt
 import re
 
 G = "workspace.battery_gold"
+BEST_MONTH = "Which month was most profitable?"
 QUESTIONS = [
     ("What is the average habit profit per day across all days?", f"SELECT avg(habit_profit_eur) FROM {G}.battery_days"),
     ("How many losing days are there in the 'all' scenario?", f"SELECT losing_days FROM {G}.risk_summary WHERE scenario = 'all'"),
@@ -27,7 +28,11 @@ QUESTIONS = [
     ("What was the average hourly demand in August 2026?", f"SELECT avg(load_mw) FROM {G}.market_hours WHERE day BETWEEN '2026-08-01' AND '2026-08-31'"),
     ("On how many days could the best plan have earned more than 200,000 euros?", f"SELECT count(*) FROM {G}.battery_days WHERE best_profit_eur > 200000"),
     ("What is the average habit profit on the 10 days with the highest average wind?", f"SELECT avg(habit_profit_eur) FROM (SELECT * FROM {G}.battery_days ORDER BY wind_avg_mw DESC LIMIT 10)"),
+    (BEST_MONTH, f"SELECT date_format(day, 'yyyy-MM') AS month, sum(habit_profit_eur) FROM {G}.battery_days GROUP BY 1 ORDER BY 2 DESC LIMIT 1"),
 ]
+MONTHS_SQL = f"SELECT count(DISTINCT date_format(day, 'yyyy-MM')) FROM {G}.battery_days"
+MONTHS = "january february march april may june july august september october november december".split()
+WORDS = "zero one two three four five six seven eight nine ten eleven twelve".split()
 
 
 def _number(x):
@@ -42,6 +47,9 @@ def _matches(want, cell):
         return False
     if isinstance(want, dt.date):
         return str(cell)[:10] == want.isoformat()
+    if isinstance(want, str):  # a month such as 2026-10, which Genie may also write as October 2026 or 10
+        text, name = str(cell).strip().lower(), MONTHS[int(want[5:]) - 1]
+        return text[:7] == want or text in (str(int(want[5:])), name, name[:3], f"{name} {want[:4]}", f"{name[:3]} {want[:4]}")
     got = _number(cell)
     if got is None:
         return False
@@ -53,3 +61,19 @@ def _matches(want, cell):
 def mark(expected, rows):
     """Right only if the first row of Genie's result holds every expected value."""
     return bool(rows) and all(any(_matches(w, c) for c in rows[0]) for w in expected)
+
+
+def explained(text, months):
+    """Checks the words, not only the number: which plan, total or average, and how many months were compared.
+    Returns a list of what is missing or misleading. An empty list means the explanation is complete."""
+    t = " ".join(re.sub(r"[*_`]", " ", text or "").lower().split())
+    problems = []
+    if "habit" not in t:
+        problems.append("does not name the plan")
+    if not re.search(r"\btotal|\baverage", t):
+        problems.append("does not say total or average")
+    if not re.search(rf"\b({months}|{WORDS[months] if months < len(WORDS) else months})\s+(\w+\s+)?months\b", t):
+        problems.append("does not say how many months were compared")
+    if months > 1 and re.search(r"\b(only|just)\s+(one|1|a single)\s+month|\b(one|single)\s+month\s+(is|was)\s+(shown|available|present)", t):
+        problems.append("suggests the data has only one month")
+    return problems

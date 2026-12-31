@@ -23,4 +23,21 @@ save(T.gold_weather(spark.table("workspace.battery_silver.weather_forecast")),
      "weather_forecast", "Weather forecast for Greece by local hour, averaged over eight places. Made 48 hours before each hour. Source: Open-Meteo.")
 save(spark.table("workspace.battery_silver.gas_monthly"),
      "gas_monthly", "Average European natural gas price by month. Source: World Bank Commodity Price Data.")
+
+# COMMAND ----------
+# MAGIC %md
+# MAGIC ## Coverage and freshness
+# MAGIC The quality check says whether each day is right. These two tables say which dates gold covers and how recent each source is.
+
+# COMMAND ----------
+import datetime as dt, zoneinfo
+silver = lambda t: spark.table(f"workspace.battery_silver.{t}")
+spark.conf.set("spark.sql.session.timeZone", "UTC")  # silver was written in UTC
+today = dt.datetime.now(zoneinfo.ZoneInfo(T.TZ)).date().isoformat()
+save(T.coverage(silver("day_checks")), "data_coverage", "Which dates gold covers, and how many days failed the quality check.")
+save(T.source_freshness(silver("prices"), silver("grid"), silver("weather_forecast"), silver("gas_monthly"), today),
+     "source_freshness", "The newest complete day of each source, and whether it is stale.")
+for r in spark.table("workspace.battery_gold.source_freshness").collect():
+    print(f"{'STALE' if r.is_stale else 'fresh'}  {r.source}: newest complete day {r.newest_complete_day}, {r.days_behind} days behind")
+display(spark.table("workspace.battery_gold.data_coverage"))
 display(spark.table("workspace.battery_gold.risk_summary"))

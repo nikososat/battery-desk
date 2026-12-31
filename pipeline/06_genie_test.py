@@ -1,15 +1,16 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # 6. Test Genie: 20 questions with known answers
-# MAGIC Asks the **Battery Desk** Genie Agent 20 questions, works out the right answers with SQL, and saves every result
-# MAGIC to `workspace.battery_checks.genie_answers`. It takes about 5 to 10 minutes, because it asks slowly on purpose.
+# MAGIC # 6. Test Genie: 21 questions with known answers
+# MAGIC Asks the **Battery Desk** Genie Agent 21 questions, works out the right answers with SQL, and saves every result
+# MAGIC to `workspace.battery_checks.genie_answers`. For the best-month question it
+# MAGIC also checks the explanation: which plan, total or average, and how many months were compared. It takes about 5 to 10 minutes, because it asks slowly on purpose.
 
 # COMMAND ----------
 import os, sys, time, datetime as dt
 here = dbutils.notebook.entry_point.getDbutils().notebook().getContext().notebookPath().get()
 sys.path.insert(0, "/Workspace" + os.path.dirname(here))
 from databricks.sdk import WorkspaceClient
-from genie_checks import QUESTIONS, mark
+from genie_checks import BEST_MONTH, MONTHS_SQL, QUESTIONS, explained, mark
 
 GENIE_NAME = "Battery Desk"
 SECONDS_BETWEEN_QUESTIONS = 13
@@ -53,6 +54,7 @@ def ask(question):
 
 # COMMAND ----------
 run_at, results = dt.datetime.now(dt.timezone.utc), []
+months = spark.sql(MONTHS_SQL).first()[0]
 for n, (question, truth_sql) in enumerate(QUESTIONS, 1):
     expected = list(spark.sql(truth_sql).first())
     started, text, sql, rows, error = time.time(), "", None, [], None
@@ -65,17 +67,19 @@ for n, (question, truth_sql) in enumerate(QUESTIONS, 1):
             error = f"{type(e).__name__}: {e}"[:500]
             time.sleep(30 * (attempt + 1))
     outcome = "error" if error else "right" if mark(expected, rows) else "wrong"
+    missing = "; ".join(explained(text, months)) if question == BEST_MONTH and not error else None
     seconds = round(time.time() - started, 1)
     results.append((run_at, n, question, ", ".join(map(str, expected)), ", ".join(map(str, rows[0])) if rows else None,
-                    outcome, text, sql, error, seconds))
-    print(f"{n:2} {outcome:5} {question}")
+                    outcome, text, sql, error, seconds, missing))
+    print(f"{n:2} {outcome:5} {question}" + ("" if missing is None else f"  Explanation: {missing or 'complete'}"))
     time.sleep(max(0, SECONDS_BETWEEN_QUESTIONS - (time.time() - started)))
 
 # COMMAND ----------
 spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.battery_checks")
 out = spark.createDataFrame(results, "run_at timestamp, question_no int, question string, expected string, genie_first_row string, "
-                                     "outcome string, genie_text string, genie_sql string, error string, seconds double")
-out.write.mode("append").saveAsTable("workspace.battery_checks.genie_answers")
+                                     "outcome string, genie_text string, genie_sql string, error string, seconds double, "
+                                     "explanation_problems string")
+out.write.mode("append").option("mergeSchema", "true").saveAsTable("workspace.battery_checks.genie_answers")
 count = lambda o: sum(r[5] == o for r in results)
 print(f"GENIE SCORE: {count('right')} of {len(results)} right, {count('wrong')} wrong, {count('error')} errors")
-display(out.select("question_no", "outcome", "question", "expected", "genie_first_row", "seconds").orderBy("question_no"))
+display(out.select("question_no", "outcome", "explanation_problems", "question", "expected", "genie_first_row", "seconds").orderBy("question_no"))

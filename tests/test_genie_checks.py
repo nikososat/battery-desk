@@ -17,12 +17,59 @@ for name, df in {"market_hours": M, "battery_days": D, "risk_summary": T.gold_ri
     T.describe(df).write.mode("overwrite").option("path", f"/tmp/bd-warehouse/{name}").saveAsTable(name)
     assert all(r.comment for r in s.sql(f"DESCRIBE {name}").collect()), "every gold column needs a comment"
 assert len(C.QUESTIONS) == 21
-for question, sql in C.QUESTIONS:
-    want = list(s.sql(sql.replace(C.G + ".", "")).first())
-    assert all(w is not None for w in want), question
-    assert C.mark(want, [[str(w) for w in want]]), "the right answer must pass"
-    assert C.mark(want, [["x"] + [str(round(w, 2)) if isinstance(w, float) else str(w) for w in want]]), "rounding must pass"
-    assert not C.mark(want, [[str(w * 1.01 + 1) if isinstance(w, (int, float)) else "2020-01" + "-01" * isinstance(w, dt.date) for w in want]]), "a wrong answer must fail"
+NAMES = dict(zip([q[0] for q in C.QUESTIONS], [  # column names of the kind Genie uses
+    ["avg_habit_profit_eur"], ["losing_days"], ["price_eur_mwh", "day"], ["min_price"], ["num_days"], ["avg_profit_eur"], ["bad_day_profit_eur"],
+    ["total_habit_profit"], ["day", "habit_profit_eur"], ["day", "habit_profit_eur"], ["total_best_profit"], ["avg_difference"], ["hours_zero_or_below"],
+    ["avg_price"], ["avg(price_eur_mwh)"], ["average_price"], ["max_wind_mw"], ["avg_load_mw"], ["days_over_200k"], ["avg_habit_profit"], ["month", "total_habit_profit_eur"]]))
+clean = lambda w: str(round(w, 2)) if isinstance(w, float) else str(w)
+for question, sql, rules in C.QUESTIONS:
+    df = s.sql(sql.replace(C.G + ".", ""))
+    want = list(df.first())
+    assert all(w is not None for w in want) and len(rules) == len(want), question
+    names = NAMES[question]
+    row = [clean(w) for w in want]
+    assert C.mark(want, rules, names, [row]) == "right", (question, names)
+    assert C.mark(want, rules, ["note"] + names, [["x"] + row]) == "right", "an extra column must pass"
+    assert C.mark(want, rules, ["value"] * len(row), [row]) == "unclear", "a number without a clear name must not pass"
+    off = [[str(w * 1.01 + 1) if isinstance(w, (int, float)) else "2020-01" + "-01" * isinstance(w, dt.date) for w in want]]
+    assert C.mark(want, rules, names, off) == "wrong", "a wrong answer must fail"
     print(f"{question:85} {want}")
-assert not C.mark([5], []) and not C.mark([5], [[None]]) and not C.mark([349], [["350"]])
+
+# Wrong answers that hold the right number by accident
+R = {q: r for q, _, r in C.QUESTIONS}
+total = [w for w in s.sql(C.QUESTIONS[20][1].replace(C.G + ".", "")).first()]
+q21 = lambda names, row: C.mark(total, R[C.BEST_MONTH], names, [row])
+amount = str(total[1])
+assert q21(["month", "total_habit_profit_eur", "months_compared"], ["2026-10-01T00:00:00.000Z", amount, "12"]) == "right"
+assert q21(["month", "avg_daily_profit_eur"], [total[0], amount]) == "unclear", "a total called an average"
+assert q21(["month", "total_best_profit_eur"], [total[0], amount]) == "unclear", "the wrong plan"
+assert q21(["months_compared", "total_habit_profit_eur"], ["10", amount]) == "unclear", "a count is not a month"
+assert C.mark([8], R["How many losing days are there in the 'all' scenario?"], ["hour", "losing_days"], [["8", "9"]]) == "unclear", "hour 8 is not 8 losing days"
+assert C.mark([5, 5], [("a", "z"), ("a", "z")], ["a"], [["5"]]) == "wrong", "one cell can't count twice"
+assert C.mark([5], [("a", "z")], ["a"], []) == "wrong" and C.mark([5], [("a", "z")], ["a"], [[None]]) == "wrong"
+
+# The explanation: same number, different words
+T21, n = 4561228.2235294115, 12
+good = ["With the **habit plan**, **October 2026** was the most profitable month, with a total profit of **€4,561,228.22**. This result is the highest of the **12 months compared**.",
+        "Habit plan: October 2026 had the highest total profit, €4,561,228, a daily average of €152,041, of all 12 months compared.",
+        "With the habit plan, October averaged €152,041 a day, and its total was €4.56 million, the highest of the twelve months.",
+        "The daily habit plan earned a total of €4,561,228.22 in October 2026, the best of 12 months."]
+bad = {"calls the total a daily average": ["With the habit plan, October 2026 had the highest daily average profit, €4,561,228.22, of the 12 months compared.",
+                                           "With the habit plan, October 2026 was best of the 12 months compared. Its total was high, with an average profit of €4,561,228.22.",
+                                           "In total, the habit plan earned €4,561,228 per day in October, the best of 12 months."],
+       "does not say that the profit is a total": ["With the habit plan, October 2026 earned €4,561,228.22, the highest of the 12 months compared."],
+       "does not name the habit plan": ["October 2026 had the highest total profit, €4,561,228.22, of the 12 months compared."],
+       "does not say how many months were compared": [  # Genie's own words on 31 December, before its instructions were improved
+           "With the habit plan, **October 2026** had the highest total profit of the months compared, with a total profit of **€4,561,228.22**. This result represents the best monthly performance for the habit plan in the periods analyzed."],
+       "suggests the data has only one month": ["With the habit plan, October 2026 had a total profit of €4,561,228.22. Only one month is shown, not 12 months."]}
+for text in good:
+    assert C.explained(text, n, T21) == [], (C.explained(text, n, T21), text)
+for problem, texts in bad.items():
+    for text in texts:
+        assert problem in C.explained(text, n, T21), (problem, C.explained(text, n, T21), text)
+
+# Two real sentences from the run of 31 December, and two good ones
+assert C.odd_count("The best plan could have earned more than **200,000 euros** on **41 days** out of the **1 day compared**.")
+assert C.odd_count("There are **8 losing days**. This value is based on the single period shown in the data.")
+assert not C.odd_count("the peak wind output for a single hour among all periods compared") and not C.odd_count("out of the **351 days compared**")
 print("GENIE CHECKS PASSED")

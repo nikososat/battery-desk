@@ -13,4 +13,4 @@ The rubric comes from the capstone instructions. Section numbers refer to `batte
 | Three measurable 30-day learning goals and a certification with a reason | Section 5 | |
 | Clear, 1 to 2 pages, design-only parts labelled | Two pages. Only section 5 is a plan | |
 
-Also included: 21 of 21 Genie answers checked with SQL (`evidence/2a-genie-test-first-run.csv`, `evidence/2b-genie-test-second-run-outcomes.png`, `evidence/2c-genie-test-second-run-answers.png`), data freshness in the app (`evidence/10-data-coverage-and-freshness.png`), and a captioned walkthrough (`battery-desk-demo-in-pictures.pdf`).
+Also included: 21 of 21 Genie answers checked with SQL (`evidence/2c-genie-test-1-january.csv`; `2a` and `2b` are the earlier runs that found gaps in the explanations), a rebuild on Databricks (`evidence/11-rebuild-on-databricks.png`), all gold tables switched in one transaction (`evidence/12-gold-switch.png`), data freshness in the app (`evidence/10-data-coverage-and-freshness.png`), and a captioned walkthrough (`battery-desk-demo-in-pictures.pdf`).

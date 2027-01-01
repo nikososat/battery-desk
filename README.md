@@ -6,11 +6,12 @@ What would Greece's biggest battery have earned in 2026? Battery Desk answers th
 
 **[See the app in nine pictures](docs/battery-desk-demo-in-pictures.pdf)** · [95-second demo video](docs/battery-desk-demo.mp4), recorded before Genie's instructions were improved · **[Read the two-page write-up](docs/battery-desk-write-up.pdf)**
 
-Built on Databricks Free Edition as the capstone of the Databricks Christmas Challenge, December 2026. The [two-page write-up](docs/battery-desk-write-up.pdf) explains the design, and [docs/evidence](docs/evidence) holds the screenshots and the results of the Genie test, and [docs/RUBRIC.md](docs/RUBRIC.md) matches each rubric item to its evidence.
+Built on Databricks Free Edition as the capstone of the Databricks Christmas Challenge, December 2026. The [two-page write-up](docs/battery-desk-write-up.pdf) explains the design, and [docs/evidence](docs/evidence) holds the screenshots and the results of the Genie test. [docs/RUBRIC.md](docs/RUBRIC.md) matches each rubric item to its evidence.
 
 - **The daily habit:** buying from 11:00 to 13:59 and selling from 19:00 to 21:59 would have earned about €108,000 a day on average.
 - **The weak spot:** on the least sunny tenth of days, that falls to about €37,000.
-- **The AI is tested:** Genie got 21 of 21 questions right against SQL on 31 December 2026. The test also checks how it explains the best month. That check found a gap in the first run, and better instructions fixed it.
+- **The AI is tested:** Genie got 21 of 21 questions right against SQL on 1 January 2027. A right number only counts if it is in a column whose name fits. The explanations had two gaps in earlier runs: Genie didn't say how many months it had compared, and later it spoke of "1 day compared". Better instructions fixed both, and the test now checks for both.
+- **It can be rebuilt:** on Databricks, a rebuild from the [sample data](sample_data) matched all 14 expected numbers, and a gold update broken on purpose was fully undone ([screenshot](docs/evidence/11-rebuild-on-databricks.png)).
 
 ## The trader simulation
 
@@ -27,7 +28,7 @@ Built on Databricks Free Edition as the capstone of the Databricks Christmas Cha
 | Bronze | `02_bronze.py` | Each new file is loaded once, unchanged | Auto Loader, Delta tables |
 | Silver | `03_silver.py` | Typed, de-duplicated, one row per hour | Delta tables |
 | Quality check | `03_silver.py` | Only complete, sensible days may pass to gold | `day_checks` table |
-| Gold | `04_gold.py` | Hourly market, daily battery profit, risk summary, weather forecast, gas price | Delta tables, applyInPandas |
+| Gold | `04_gold.py`, `release.py` | Hourly market, daily battery profit, risk summary, weather forecast, gas price, coverage and freshness. Built and checked in staging, then switched together | Delta tables, applyInPandas, one transaction over all seven tables |
 | Governance | `05_governance.py` | Readers can see gold only | Unity Catalog grants |
 | Scheduling | the job below | Runs the steps in order when a price file arrives | Lakeflow Jobs |
 
@@ -38,7 +39,7 @@ Built on Databricks Free Edition as the capstone of the Databricks Christmas Cha
 3. Load the data, in one of two ways:
    - **Sample data, for an exact rebuild:** run `00b_load_sample`. It copies the fixed snapshot in [sample_data](sample_data) to the landing folders. Skip `01` and `01b`.
    - **Current data:** get the price file as described under **Updating the prices** and upload it into `workspace` > `battery_bronze` > `landing` > `prices` in **Catalog**. Open `01_fetch_grid`, type `2026-01-01` in the `start` box and run it, because without a start day it fetches only the last 14 days. Then run `01b_fetch_weather`.
-4. Run `02`, `03` and `04` in order. With the sample data, run `08_check_rebuild` next: 348 of 357 days should pass, with an average profit of €108,247.82 a day. All the expected numbers are in [sample_data](sample_data). Run `05_governance` after you create the app.
+4. Run `02`, `03` and `04` in order. With the sample data, run `08_check_rebuild` next: 348 of 357 days should pass, with an average profit of €108,247.82 a day. All the expected numbers are in [sample_data](sample_data) (direct links: [prices](https://raw.githubusercontent.com/nikososat/battery-desk/main/sample_data/greece_prices_2026-12-22.csv), [expected numbers](https://raw.githubusercontent.com/nikososat/battery-desk/main/sample_data/expected.json)). Run `05_governance` after you create the app.
 5. Run `07_job_settings`. It creates or updates the `battery-desk` job: two downloads side by side, then bronze, silver, gold and governance. It has a file-arrival trigger on the prices folder, two retries for each download, and an email if the job fails. If a website is down, the other steps still run on the data already there, and the quality check decides what reaches gold.
 
 ## Start the app
@@ -59,14 +60,29 @@ Free Edition stops an app 24 hours after it starts. Start it again before taking
 
    ```
    Unless the question says otherwise, profit means the habit plan (habit_profit_eur). Always say which plan the answer is about.
-   Always say whether a profit is a total or a daily average, and how many months or days were compared.
-   A result with one row is the best of all the periods compared. Never say that the data has only one period because of it.
+   Always say whether a profit is a total or a daily average.
+   If the question asks which month or day was best or worst, add a column to the query with the number of all months or days compared, and say that number in the answer, for example "of the 12 months compared".
+   For any other question, don't say how many days or periods were compared.
+   A result with one row doesn't mean that the data has only one day, month or period. Never say that it does.
    Example: "With the habit plan, October 2026 had the highest total profit of the 12 months compared."
-   For a question about the best or worst month or day, add a column to the query with the number of months or days compared, and say that number in the answer, for example "of the 12 months compared".
    ```
 3. In the app's settings, add it as a resource with the permission **Can run**. Keep the key `genie-space`.
 4. Deploy the app. The home page then shows a question box. Without Genie, remove the last two lines of `app/app.yaml` before you deploy.
-5. Run `06_genie_test`. It asks Genie 21 questions, checks the answers with SQL and saves them in `workspace.battery_checks.genie_answers`. For "Which month was most profitable?" it also checks the explanation: which plan, total or average, and how many months were compared.
+5. Run `06_genie_test`. It asks Genie 21 questions, checks the answers with SQL and saves them in `workspace.battery_checks.genie_answers`. For "Which month was most profitable?" it also checks the explanation: it must name the habit plan, call the profit a total and not a daily average, and say how many months were compared. An answer only counts as right if the number is in a column whose name fits. Otherwise it is marked as unclear.
+
+## Test the rebuild beside your own tables
+
+`09_rebuild_test` runs the code of `00_setup`, `00b`, `02`, `03` and `04` on the sample data, in schemas called `rebuild_` instead of `battery_`. It compares the result with `expected.json`. Then it breaks a gold switch on purpose and checks that gold stays complete. Your own tables aren't touched, and it takes about 5 minutes.
+
+## How gold is published
+
+1. `04_gold` builds all seven tables in `battery_staging`, which the app and Genie can't read.
+2. It checks that they belong together: the same days in every table, 24 hours for each day, and matching totals. If not, the job stops and gold stays as it was.
+3. It replaces the rows of all seven gold tables in one transaction (`BEGIN ATOMIC`). If any part fails, Databricks undoes all of it.
+
+![The gold task on 1 January 2027: checks passed, seven tables switched](docs/evidence/12-gold-switch.png)
+
+The first run turns on [catalog commits](https://docs.databricks.com/aws/en/tables/features/catalog-commits) for the gold tables, because [a transaction over several tables](https://docs.databricks.com/aws/en/transactions/) needs it. The app reads each table separately and keeps it for ten minutes, so an open page can show the older numbers until it reads again.
 
 ## Who can read what
 
@@ -105,7 +121,9 @@ Download the hourly file from [Ember](https://ember-energy.org/data/european-who
 
 `python tests/test_rebuild.py` rebuilds every table from `sample_data` and compares it with `expected.json`. It also tests missing dates, out-of-date sources and the check of Genie's explanation (needs PySpark 4 and pandas).
 
-`python tests/test_genie_checks.py sample_data` checks the 21 answers and the marker.
+`python tests/test_genie_checks.py sample_data` checks the 21 answers and the marker, including answers with the right number but the wrong meaning.
+
+`python tests/test_release.py` tries to publish gold tables that don't belong together, and checks that each case is stopped.
 
 `python tests/test_pipeline.py sample_data` checks the table logic, including repeated uploads and bad prices.
 

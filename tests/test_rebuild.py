@@ -41,12 +41,12 @@ a, b = fresh("2026-12-23"), fresh("2026-12-31"); print(*b.values(), sep="\n")
 assert not a["prices"].is_stale and b["prices"].is_stale and b["wind, solar and demand"].is_stale and b["prices"].newest_complete_day == dt.date(2026, 12, 22)
 empty = T.source_freshness(t["prices"].limit(0), t["grid"], t["silver_weather"], t["gas_monthly"], "2026-12-23").where("source = 'prices'").first(); assert empty.is_stale
 T.describe(t["data_coverage"]); T.describe(T.source_freshness(t["prices"], t["grid"], t["silver_weather"], t["gas_monthly"], "2026-12-23"))
-# The best-month question: the value, then the words around it.
-truth = list(local(C.QUESTIONS[-1][1])); months = local(C.MONTHS_SQL)[0]; print(truth, months)
-assert C.QUESTIONS[-1][0] == C.BEST_MONTH and all(C.mark(truth, [[m, str(truth[1])]]) for m in ("2026-10", "2026-10-01T00:00:00.000Z", "October 2026", "10", "Oct"))
-assert not C.mark(truth, [["2026-09", str(truth[1])]]) and not C.mark(truth, [["2026-10", "152000"]])
+# The best-month question: the value, the column it is in, then the words around it.
+_, sql, rules = C.QUESTIONS[-1]; truth = list(local(sql)); months = local(C.MONTHS_SQL)[0]; print(truth, months)
+names = ["month", "total_habit_profit_eur"]
+assert C.QUESTIONS[-1][0] == C.BEST_MONTH and all(C.mark(truth, rules, names, [[m, str(truth[1])]]) == "right" for m in ("2026-10", "2026-10-01T00:00:00.000Z", "October 2026", "10", "Oct"))
+assert C.mark(truth, rules, names, [["2026-09", str(truth[1])]]) == "wrong" and C.mark(truth, rules, names, [["2026-10", "152000"]]) == "wrong"
 seen = "The **most profitable month** was October 2026, with a **total profit of 4,561,228.22 EUR**. Only one month is shown in the data, so October 2026 had the highest profit among the months available."
-assert len(C.explained(seen, months)) == 3, C.explained(seen, months)
-assert C.explained("October 2026 had the highest total profit of the habit plan, €4,561,228, out of 12 months compared.", months) == []
-assert C.explained("With the habit plan, October had the highest total profit among all twelve months.", months) == []
+assert len(C.explained(seen, months, truth[1])) == 3, C.explained(seen, months, truth[1])
+assert C.explained("With the habit plan, October had the highest total profit among all twelve months.", months, truth[1]) == []
 print("REBUILD CHECKS PASSED")

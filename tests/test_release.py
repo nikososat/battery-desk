@@ -12,7 +12,7 @@ risk = lambda n, avg: s.createDataFrame([("all", n, avg)], "scenario string, day
 cover = lambda n: s.createDataFrame([(n,)], "days_published long")
 fresh = lambda n: s.createDataFrame([(str(i),) for i in range(n)], "source string")
 good = {"market_hours": hours(D), "battery_days": battery(D), "risk_summary": risk(3, 20.0), "weather_forecast": hours(D), "gas_monthly": fresh(1),
-        "data_coverage": cover(3), "source_freshness": fresh(4)}
+        "data_coverage": cover(3), "source_freshness": fresh(4), "release_info": fresh(1)}
 assert R.problems(good) == []
 bad = {"market_hours is empty": {"market_hours": hours([D[0]]).limit(0)},
        "market_hours has a day without exactly 24 hours": {"market_hours": hours(D, 23)},
@@ -20,7 +20,8 @@ bad = {"market_hours is empty": {"market_hours": hours([D[0]]).limit(0)},
        "market_hours and battery_days cover different days": {"battery_days": battery(D[:2])},  # tables from two runs
        "risk_summary does not match battery_days": {"risk_summary": risk(3, 21.0)},
        "data_coverage does not match battery_days": {"data_coverage": cover(2)},
-       "source_freshness should have four sources": {"source_freshness": fresh(3)}}
+       "source_freshness should have four sources": {"source_freshness": fresh(3)},
+       "release_info should have one row": {"release_info": fresh(2)}}
 for problem, change in bad.items():
     assert problem in R.problems({**good, **change}), problem
     print("caught:", problem)

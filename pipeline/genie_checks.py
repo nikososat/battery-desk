@@ -1,4 +1,4 @@
-"""The Genie test: 21 questions, the SQL that gives the right answer, and a strict marker.
+"""The Genie test: 21 questions, the SQL that gives the right answer, a strict marker for the numbers, and a separate one for the words.
 
 Right answers are worked out from the gold tables on every run, so the test stays valid when new data arrives.
 """
@@ -131,3 +131,65 @@ def odd_count(text):
     if re.search(r"\b(1|one|single) (day|month|period|hour)s?( was| is| were)? (compared|shown|available|present)|\bonly (1|one|a single) (day|month|period)\b", t):
         return ["says that only one day or period was compared"]
     return []
+
+
+# What the words must get right for each question: the plan they name, total or average, and how many days were compared.
+HABIT, BEST = "habit", "best plan"
+BAD_DAY = "What is the bad day profit in the windiest scenario?"
+WORDS_FOR = {
+    "What is the average habit profit per day across all days?": ([HABIT], "average", False),
+    "What is the average profit in the least sunny scenario?": ([HABIT], "average", False),
+    BAD_DAY: ([HABIT], None, False),
+    "What was the total habit profit in July 2026?": ([HABIT], "total", False),
+    "On which day did the habit plan earn the most, and how much?": ([HABIT], None, True),
+    "On which day did the habit plan do worst, and what was the result?": ([HABIT], None, True),
+    "What is the total profit of the best plan across all days?": ([BEST], "total", False),
+    "On average, how much more per day does the best plan earn than the habit plan?": ([HABIT, BEST], "average", False),
+    "What is the average price at hour 20?": ([], "average", False),
+    "What is the average price at hour 13?": ([], "average", False),
+    "What is the average hourly price on Saturdays and Sundays combined?": ([], "average", False),
+    "What was the average hourly demand in August 2026?": ([], "average", False),
+    "What is the average habit profit on the 10 days with the highest average wind?": ([HABIT], "average", False),
+}
+
+
+def _states(want, t):
+    """Does the text give this value? Dates and months may be written out, and numbers may be rounded."""
+    if isinstance(want, dt.date):
+        name = MONTHS[want.month - 1]
+        return want.isoformat() in t or bool(re.search(rf"\b{want.day}(st|nd|rd|th)? {name}\b|\b{name} {want.day}\b", t))
+    if isinstance(want, str):
+        return want in t or MONTHS[int(want[5:]) - 1] in t
+    if isinstance(want, int) and want < len(WORDS) and re.search(rf"\b{WORDS[want]}\b", t):
+        return True
+    near = 0 if isinstance(want, int) else max(0.01, abs(want) * 0.005)
+    return any(abs(abs(_value(m.group())) - abs(want)) <= near for m in AMOUNT.finditer(t))  # a loss may be written without a minus
+
+
+def explanation(question, text, expected, days, months):
+    """Scores the words of any answer, separately from its numbers. Returns what is wrong; an empty list means nothing was found."""
+    t = " ".join(re.sub(r"[*_`]", " ", text or "").lower().replace("\u2212", "-").split())
+    problems = [f"does not state {want}" for want in expected if not _states(want, t)] + odd_count(text)
+    if question == BEST_MONTH:
+        return problems + explained(text, months, expected[1])
+    plans, kind, compared = WORDS_FOR.get(question, ([], None, False))
+    problems += [f"does not name the {plan.replace(' plan', '')} plan" for plan in plans if plan not in t]
+    around = _words_around(t, expected[0]) if kind else []
+    if kind == "total":
+        if not re.search(r"\btotal|\bsum\b", t):
+            problems.append("does not say that it is a total")
+        if any(PER_DAY.search(w) for w in around):
+            problems.append("calls the total a daily average")
+    if kind == "average":
+        if not re.search(r"\baverag|\bmean\b", t):
+            problems.append("does not say that it is an average")
+        if any("total" in w and not re.search(r"\baverag|\bmean\b", w) for w in around):
+            problems.append("calls the average a total")
+    if compared and not re.search(rf"\b{days}\s+(\w+\s+)?days\b", t):
+        problems.append("does not say how many days were compared")
+    if question == BAD_DAY:  # the 5th percentile, not the minimum
+        if not re.search(r"\b(1|one)( day)? (in|out of)( every)? (20|twenty)\b|\b(5th|fifth) percentile|\b5 ?%|\b(5|five) percent", t):
+            problems.append("does not say that about 1 day in 20 is worse")
+        if re.search(r"(?<!not )(?<!not the )\b(lowest|worst|minimum)\b(?! (5|five)\b)", t):
+            problems.append("calls the bad day the worst day")
+    return problems

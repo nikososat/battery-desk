@@ -35,6 +35,7 @@ COLUMN_COMMENTS = {
     "is_stale": "True if the source is further behind than allowed", "checked_on": "Date of the check, Greek time",
     "first_day": "First day in gold", "last_day": "Last day in gold", "days_checked": "Calendar days checked, including days without any data",
     "days_published": "Days that passed the quality check and are in gold", "days_excluded": "Days that failed the check and are not in gold",
+    "release_id": "ID of the pipeline run that published these gold tables, from its time in UTC",
     "losing_days": "Number of days when the habit plan lost money",
 }
 

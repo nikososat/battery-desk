@@ -10,7 +10,7 @@ Built on Databricks Free Edition as the capstone of the Databricks Christmas Cha
 
 - **The daily habit:** buying from 11:00 to 13:59 and selling from 19:00 to 21:59 would have earned about €108,000 a day on average.
 - **The weak spot:** on the least sunny tenth of days, that falls to about €37,000.
-- **The AI is tested:** Genie got 21 of 21 questions right against SQL on 1 January 2027. A right number only counts if it is in a column whose name fits. The explanations had two gaps in earlier runs: Genie didn't say how many months it had compared, and later it spoke of "1 day compared". Better instructions fixed both, and the test now checks for both.
+- **The AI is tested, numbers and words:** on 1 January 2027, Genie got 21 of 21 numbers right against SQL, and the separate check of its explanations found no problems in 21 answers. Earlier runs did have problems, such as calling the 5th percentile "the lowest daily profit". [All four runs](docs/evidence) are in the evidence folder.
 - **It can be rebuilt:** on Databricks, a rebuild from the [sample data](sample_data) matched all 14 expected numbers, and a gold update broken on purpose was fully undone ([screenshot](docs/evidence/11-rebuild-on-databricks.png)).
 
 ## The trader simulation
@@ -28,13 +28,13 @@ Built on Databricks Free Edition as the capstone of the Databricks Christmas Cha
 | Bronze | `02_bronze.py` | Each new file is loaded once, unchanged | Auto Loader, Delta tables |
 | Silver | `03_silver.py` | Typed, de-duplicated, one row per hour | Delta tables |
 | Quality check | `03_silver.py` | Only complete, sensible days may pass to gold | `day_checks` table |
-| Gold | `04_gold.py`, `release.py` | Hourly market, daily battery profit, risk summary, weather forecast, gas price, coverage and freshness. Built and checked in staging, then switched together | Delta tables, applyInPandas, one transaction over all seven tables |
+| Gold | `04_gold.py`, `release.py` | Hourly market, daily battery profit, risk summary, weather forecast, gas price, coverage and freshness. Built and checked in staging, then switched together | Delta tables, applyInPandas, one transaction over all the tables |
 | Governance | `05_governance.py` | Readers can see gold only | Unity Catalog grants |
 | Scheduling | the job below | Runs the steps in order when a price file arrives | Lakeflow Jobs |
 
 ## Set it up in Databricks Free Edition
 
-1. On GitHub, choose **Code** > **Download ZIP**. In the Databricks **Workspace**, open your home folder, choose **Import** and select that zip.
+1. Download [version 1.0](https://github.com/nikososat/battery-desk/archive/refs/tags/v1.0.zip), a fixed copy of this project. In the Databricks **Workspace**, open your home folder, choose **Import** and select that zip.
 2. Open `pipeline/00_setup` and press **Run all**. It creates the folders, copies the gas prices and tells you whether Energy-Charts can be reached.
 3. Load the data, in one of two ways:
    - **Sample data, for an exact rebuild:** run `00b_load_sample`. It copies the fixed snapshot in [sample_data](sample_data) to the landing folders. Skip `01` and `01b`.
@@ -63,12 +63,15 @@ Free Edition stops an app 24 hours after it starts. Start it again before taking
    Always say whether a profit is a total or a daily average.
    If the question asks which month or day was best or worst, add a column to the query with the number of all months or days compared, and say that number in the answer, for example "of the 12 months compared".
    For any other question, don't say how many days or periods were compared.
+   bad_day_profit_eur is the 5th percentile of daily profit with the habit plan. Explain it as: "about 1 day in 20 is even worse". Never call it the lowest or the worst profit.
    A result with one row doesn't mean that the data has only one day, month or period. Never say that it does.
    Example: "With the habit plan, October 2026 had the highest total profit of the 12 months compared."
    ```
 3. In the app's settings, add it as a resource with the permission **Can run**. Keep the key `genie-space`.
 4. Deploy the app. The home page then shows a question box. Without Genie, remove the last two lines of `app/app.yaml` before you deploy.
-5. Run `06_genie_test`. It asks Genie 21 questions, checks the answers with SQL and saves them in `workspace.battery_checks.genie_answers`. For "Which month was most profitable?" it also checks the explanation: it must name the habit plan, call the profit a total and not a daily average, and say how many months were compared. An answer only counts as right if the number is in a column whose name fits. Otherwise it is marked as unclear.
+5. Run `06_genie_test`. It asks Genie 21 questions, checks the answers with SQL and saves them in `workspace.battery_checks.genie_answers`. It gives two scores:
+   - **Numbers:** right only if the value is in a column whose name fits. Otherwise the answer is unclear or wrong.
+   - **Explanations:** the words must state the same number, name the plan, not mix up totals and averages, and not call the "bad day" figure the worst day, because it is the 5th percentile. These rules look for known mistakes, so a clean score doesn't prove that every sentence is perfect.
 
 ## Test the rebuild beside your own tables
 
@@ -76,13 +79,18 @@ Free Edition stops an app 24 hours after it starts. Start it again before taking
 
 ## How gold is published
 
-1. `04_gold` builds all seven tables in `battery_staging`, which the app and Genie can't read.
+1. `04_gold` builds all eight tables in `battery_staging`, which the app and Genie can't read.
 2. It checks that they belong together: the same days in every table, 24 hours for each day, and matching totals. If not, the job stops and gold stays as it was.
-3. It replaces the rows of all seven gold tables in one transaction (`BEGIN ATOMIC`). If any part fails, Databricks undoes all of it.
+3. It replaces the rows of all eight gold tables in one transaction (`BEGIN ATOMIC`). If any part fails, Databricks undoes all of it.
 
-![The gold task on 1 January 2027: checks passed, seven tables switched](docs/evidence/12-gold-switch.png)
+![The gold task on 1 January 2027: checks passed, eight tables switched](docs/evidence/12-gold-switch.png)
 
-The first run turns on [catalog commits](https://docs.databricks.com/aws/en/tables/features/catalog-commits) for the gold tables, because [a transaction over several tables](https://docs.databricks.com/aws/en/transactions/) needs it. The app reads each table separately and keeps it for ten minutes, so an open page can show the older numbers until it reads again.
+The first run turns on [catalog commits](https://docs.databricks.com/aws/en/tables/features/catalog-commits) for the gold tables, because [a transaction over several tables](https://docs.databricks.com/aws/en/transactions/) needs it. 
+## How a page stays on one release
+
+One of the eight tables, `release_info`, holds the ID of the pipeline run, and it switches together with the others. The app looks at the ID, reads every table, then looks at the ID again. If it changed, a run was published in between, so the app throws the data away and reads it all again. Each page gets everything in one reply (`/snapshot.json`), so its numbers always come from one run. The ID is shown under **What the data covers**.
+
+The app checks for a new release every ten minutes, and an open page keeps its release until you reload it. Genie always reads the newest gold tables, so for a few minutes after a run its answer can be newer than the page.
 
 ## Who can read what
 

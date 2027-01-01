@@ -2,16 +2,18 @@
 # MAGIC %md
 # MAGIC # 6. Test Genie: 21 questions with known answers
 # MAGIC Asks the **Battery Desk** Genie Agent 21 questions, works out the right answers with SQL, and saves every result
-# MAGIC to `workspace.battery_checks.genie_answers`. For the best-month question it
-# MAGIC also checks the explanation: it must name the habit plan, call the profit a total, and say how many months were compared.
-# MAGIC An answer is **unclear** if the right number is in a column whose name doesn't say what it is. It takes about 5 to 10 minutes, because it asks slowly on purpose.
+# MAGIC to `workspace.battery_checks.genie_answers`. It gives two scores:
+# MAGIC - **Numbers:** right, unclear (the right number is in a column whose name doesn't say what it is) or wrong.
+# MAGIC - **Explanations:** the words must state the same number, name the plan, not mix up totals and averages, and not misread the "bad day" figure.
+# MAGIC
+# MAGIC The explanation rules look for known mistakes, so a clean score doesn't prove that every sentence is perfect. It takes about 5 to 10 minutes, because it asks slowly on purpose.
 
 # COMMAND ----------
 import os, sys, time, datetime as dt
 here = dbutils.notebook.entry_point.getDbutils().notebook().getContext().notebookPath().get()
 sys.path.insert(0, "/Workspace" + os.path.dirname(here))
 from databricks.sdk import WorkspaceClient
-from genie_checks import BEST_MONTH, MONTHS_SQL, QUESTIONS, explained, mark, odd_count
+from genie_checks import MONTHS_SQL, QUESTIONS, explanation, mark
 
 GENIE_NAME = "Battery Desk"
 SECONDS_BETWEEN_QUESTIONS = 13
@@ -57,6 +59,7 @@ def ask(question):
 # COMMAND ----------
 run_at, results = dt.datetime.now(dt.timezone.utc), []
 months = spark.sql(MONTHS_SQL).first()[0]
+days = spark.sql("SELECT count(*) FROM workspace.battery_gold.battery_days").first()[0]
 for n, (question, truth_sql, rules) in enumerate(QUESTIONS, 1):
     expected = list(spark.sql(truth_sql).first())
     started, text, sql, columns, rows, error = time.time(), "", None, [], [], None
@@ -69,11 +72,11 @@ for n, (question, truth_sql, rules) in enumerate(QUESTIONS, 1):
             error = f"{type(e).__name__}: {e}"[:500]
             time.sleep(30 * (attempt + 1))
     outcome = "error" if error else mark(expected, rules, columns, rows)
-    missing = None if error else "; ".join(odd_count(text) + (explained(text, months, expected[1]) if question == BEST_MONTH else []))
+    missing = None if error else "; ".join(explanation(question, text, expected, days, months)) or "none"
     seconds = round(time.time() - started, 1)
     results.append((run_at, n, question, ", ".join(map(str, expected)), ", ".join(map(str, rows[0])) if rows else None,
                     outcome, text, sql, error, seconds, missing, ", ".join(columns)))
-    print(f"{n:2} {outcome:7} {question}" + (f"  Explanation: {missing or 'complete'}" if missing or question == BEST_MONTH else ""))
+    print(f"{n:2} {outcome:7} {question}" + ("" if missing in (None, "none") else f"  Explanation: {missing}"))
     time.sleep(max(0, SECONDS_BETWEEN_QUESTIONS - (time.time() - started)))
 
 # COMMAND ----------
@@ -84,4 +87,5 @@ out = spark.createDataFrame(results, "run_at timestamp, question_no int, questio
 out.write.mode("append").option("mergeSchema", "true").saveAsTable("workspace.battery_checks.genie_answers")
 count = lambda o: sum(r[5] == o for r in results)
 print(f"GENIE SCORE: {count('right')} of {len(results)} right, {count('unclear')} unclear, {count('wrong')} wrong, {count('error')} errors")
+print(f"EXPLANATION SCORE: {sum(r[10] == 'none' for r in results)} of {len(results)} without problems")
 display(out.select("question_no", "outcome", "explanation_problems", "question", "expected", "genie_columns", "genie_first_row", "genie_text", "seconds").orderBy("question_no"))

@@ -43,6 +43,10 @@ save(T.coverage(silver("day_checks")), "data_coverage", "Which dates gold covers
 save(T.source_freshness(silver("prices"), silver("grid"), silver("weather_forecast"), silver("gas_monthly"), today),
      "source_freshness", "The newest complete day of each source, and whether it is stale.")
 
+# The release ID switches together with the tables, so the app can tell whether everything it read belongs to one run.
+release_id = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d-%H%M%S")
+save(spark.createDataFrame([(release_id,)], "release_id string"), "release_info", "Which pipeline run published the gold tables.")
+
 # COMMAND ----------
 # MAGIC %md
 # MAGIC ## Check, then switch
@@ -55,7 +59,7 @@ print(f"CHECKS PASSED: {len(COMMENTS)} staged tables fit together")
 for name, comment in COMMENTS.items():
     R.prepare(spark, name, comment)
 spark.sql(R.switch_sql(COMMENTS))
-print(f"GOLD SWITCHED: {len(COMMENTS)} tables in one transaction")
+print(f"GOLD SWITCHED: {len(COMMENTS)} tables in one transaction, release {release_id}")
 
 # COMMAND ----------
 for r in spark.table("workspace.battery_gold.source_freshness").collect():

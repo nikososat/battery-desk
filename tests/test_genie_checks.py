@@ -72,4 +72,31 @@ for problem, texts in bad.items():
 assert C.odd_count("The best plan could have earned more than **200,000 euros** on **41 days** out of the **1 day compared**.")
 assert C.odd_count("There are **8 losing days**. This value is based on the single period shown in the data.")
 assert not C.odd_count("the peak wind output for a single hour among all periods compared") and not C.odd_count("out of the **351 days compared**")
+
+# The separate score for the words. First, Genie's real answers from two runs on Databricks.
+import csv
+def scores(name):
+    out = {}
+    for r, (q, sql, _) in zip(csv.DictReader(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "genie_answers", name), encoding="utf-8")), C.QUESTIONS):
+        assert r["question"] == q
+        kinds = [type(w) for w in s.sql(sql.replace(C.G + ".", "")).first()]
+        parts = r["expected"].split(", ")
+        want = [dt.date.fromisoformat(x) if k is dt.date else k(x) for k, x in zip(kinds, parts)]
+        found = C.explanation(q, r["genie_text"], want, 351, 12)
+        if found: out[int(r["question_no"])] = found
+    print(name, out)
+    return out
+assert scores("1-january.csv") == {7: ["does not name the habit plan", "does not say that about 1 day in 20 is worse", "calls the bad day the worst day"]}
+early = scores("31-december.csv"); assert {2, 7, 19} <= set(early) and 21 not in early
+assert scores("1-january-two-scores.csv") == {}
+# Then the bad-day figure: same number, different words
+say = lambda text: C.explanation(C.BAD_DAY, text, [-405.8941176470689], 351, 12)
+assert say("With the habit plan, a bad day in the windiest scenario is a loss of €405.89: about 1 day in 20 is even worse.") == []
+assert say("For the habit plan it is -405.89 EUR, the 5th percentile of daily profit, not the lowest profit.") == []
+assert say("For the habit plan it is -405.89 EUR, the lowest daily profit, about 1 day in 20.") == ["calls the bad day the worst day"]
+assert say("For the habit plan it is -512.00 EUR, and about 1 day in 20 is worse.") == ["does not state -405.8941176470689"]
+july, avg = C.QUESTIONS[7][0], C.QUESTIONS[0][0]
+assert C.explanation(july, "The habit plan earned a total of €3,008,946.62 in July.", [3008946.617], 351, 12) == []
+assert C.explanation(july, "The habit plan earned a daily average of €3,008,946.62 in July, in total.", [3008946.617], 351, 12) == ["calls the total a daily average"]
+assert C.explanation(avg, "On average, days differ. The habit plan made a total of €107,514.65.", [107514.65], 351, 12) == ["calls the average a total"]
 print("GENIE CHECKS PASSED")

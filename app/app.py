@@ -5,18 +5,21 @@ import logging
 import os
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 from databricks.sdk import WorkspaceClient
 from databricks.sdk.service.sql import StatementState
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 log = logging.getLogger("battery-desk")
 app = FastAPI()
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE_SECONDS = 600
-_cache = {}
+_held = None  # the snapshot every page is served from: {"at": time, "release": id, "body": json text}
 _lock = threading.Lock()
 _client = None
 
@@ -42,6 +45,7 @@ COVERAGE_SQL = ("SELECT to_json(named_struct('first', cast(first_day AS string),
                 "'published', days_published, 'excluded', days_excluded)) AS j FROM {table}")
 FRESH_SQL = ("SELECT to_json(named_struct('source', source, 'newest', cast(newest_complete_day AS string), 'stale', is_stale, "
              "'checked', cast(checked_on AS string))) AS j FROM {table}")
+RELEASE_SQL = "SELECT to_json(named_struct('id', release_id)) AS j FROM {table}"
 GAS_SQL = "SELECT to_json(named_struct('m', month, 'v', gas_usd_mmbtu)) AS j FROM {table} ORDER BY month"
 
 
@@ -71,42 +75,49 @@ def fetch(sql, table):
     return "[" + ",".join(rows) + "]"
 
 
-def cached(name, sql, table, shape=lambda body: body):
-    """Read a gold table at most once every ten minutes."""
+def release():
+    return json.loads(fetch(RELEASE_SQL, "release_info"))[0]["id"]
+
+
+TABLES = {"days": (DAYS_SQL, "market_hours"), "weather": (WEATHER_SQL, "weather_forecast"), "gas": (GAS_SQL, "gas_monthly"),
+          "coverage": (COVERAGE_SQL, "data_coverage"), "freshness": (FRESH_SQL, "source_freshness")}
+
+
+def read_snapshot(before):
+    """Read every table between two looks at the release ID. The pipeline switches all gold tables and the ID in one
+    transaction, so if the ID is the same before and after, everything read in between belongs to that release."""
+    for _ in range(3):
+        with ThreadPoolExecutor(len(TABLES)) as pool:
+            jobs = {name: pool.submit(fetch, *source) for name, source in TABLES.items()}
+            got = {name: json.loads(job.result()) for name, job in jobs.items()}
+        after = release()
+        if after == before:
+            got["weather"] = {r.pop("d"): r for r in got["weather"]}
+            got["gas"] = {r["m"]: r["v"] for r in got["gas"]}
+            got["coverage"] = got["coverage"][0]
+            return {"at": time.time(), "release": before, "body": json.dumps({"release": before, **got})}
+        before = after  # a new release arrived while reading, so read it all again
+    raise RuntimeError("the release changed three times while reading")
+
+
+@app.get("/snapshot.json")
+def snapshot():
+    """Everything a page needs, in one reply and from one release. Looks for a new release every ten minutes."""
+    global _held
     with _lock:
-        hit = _cache.get(name)
-        if hit is None or time.time() - hit[0] > CACHE_SECONDS:
+        if _held is None or time.time() - _held["at"] > CACHE_SECONDS:
             try:
-                hit = _cache[name] = (time.time(), shape(fetch(sql, table)))
+                current = release()
+                if _held and _held["release"] == current:
+                    _held["at"] = time.time()
+                else:
+                    _held = read_snapshot(current)
             except Exception:
-                log.exception("could not read %s", table)
-                raise HTTPException(503, "The gold table could not be read. See the app logs.")
-        return Response(hit[1], media_type="application/json")
-
-
-@app.get("/days.json")
-def days():
-    return cached("days", DAYS_SQL, "market_hours")
-
-
-@app.get("/weather.json")
-def weather():
-    return cached("weather", WEATHER_SQL, "weather_forecast", lambda b: json.dumps({r.pop("d"): r for r in json.loads(b)}))
-
-
-@app.get("/gas.json")
-def gas():
-    return cached("gas", GAS_SQL, "gas_monthly", lambda b: json.dumps({r["m"]: r["v"] for r in json.loads(b)}))
-
-
-@app.get("/coverage.json")
-def coverage():
-    return cached("coverage", COVERAGE_SQL, "data_coverage", lambda b: json.dumps(json.loads(b)[0]))
-
-
-@app.get("/freshness.json")
-def freshness():
-    return cached("freshness", FRESH_SQL, "source_freshness")
+                log.exception("could not read gold")
+                if _held is None:
+                    raise HTTPException(503, "The gold tables could not be read. See the app logs.")
+                _held["at"] = time.time() - CACHE_SECONDS + 60  # keep the older, complete release and try again in a minute
+        return Response(_held["body"], media_type="application/json")
 
 
 @app.get("/config.json")

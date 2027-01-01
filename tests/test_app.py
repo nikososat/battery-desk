@@ -13,11 +13,14 @@ extra = {"weather_forecast": [[json.dumps({"d": d, **v})] for d, v in side("weat
 cover = {"first": "2026-01-01", "last": "2026-12-21", "published": 348, "excluded": 9}
 fresh = [{"source": n, "newest": d, "stale": st, "checked": "2026-12-31"} for n, d, st in (("prices", "2026-12-22", True), ("wind, solar and demand", "2026-12-21", True), ("weather forecasts", "2026-12-28", False), ("gas", None, True))]
 extra |= {"data_coverage": [[json.dumps(cover)]], "source_freshness": [[json.dumps(f)] for f in fresh]}
-N = t.SimpleNamespace; calls = []
+ID = ["r1"]; N = t.SimpleNamespace; calls = []
 class SQL:
-    fail = False
+    fail, switch = False, []
     def execute_statement(self, **k):
-        calls.append(k)
+        calls.append(k["statement"])
+        if "release_info" in k["statement"]:
+            if self.switch and len(calls) > 1: ID[0] = self.switch.pop()  # a pipeline run publishes while the app is reading
+            return N(statement_id="r", status=N(state=S.FAILED if self.fail else S.SUCCEEDED, error="x"), result=N(data_array=[[json.dumps({"id": ID[0]})]], next_chunk_index=None))
         for name, r in extra.items():
             if name in k["statement"]: return N(statement_id=name, status=N(state=S.SUCCEEDED, error=None), result=N(data_array=r, next_chunk_index=None))
         return N(statement_id="1", status=N(state=S.FAILED if self.fail else S.PENDING, error="x"), result=None)
@@ -28,12 +31,18 @@ class Genie:
     def get_message_attachment_query_result(self, *a): return N(statement_response=N(manifest=N(schema=N(columns=[N(name="day"), N(name="avg_profit_eur"), N(name="losing_days"), N(name="price_eur_mwh")])), result=N(data_array=[["2026-12-04", "107983.86037417834", "8", None]])))
 sql = SQL(); A._client = N(statement_execution=sql, genie=Genie()); os.environ["WAREHOUSE_ID"] = "w"
 c = TestClient(A.app)
-sql.fail = True; assert c.get("/days.json").status_code == 503
-sql.fail = False; r = c.get("/days.json"); assert r.status_code == 200 and len(r.json()) == len(rows)
-n = len(calls); c.get("/days.json"); assert len(calls) == n, "second read should come from the cache"
+sql.fail = True; assert c.get("/snapshot.json").status_code == 503
+sql.fail = False; r = c.get("/snapshot.json"); got = r.json(); assert r.status_code == 200 and len(got["days"]) == len(rows) and got["release"] == "r1"
+assert got["weather"] == side("weather.json") and got["gas"] == side("gas.json") and got["coverage"] == cover and got["freshness"] == fresh
+n = len(calls); c.get("/snapshot.json"); assert len(calls) == n, "second read should come from the held snapshot"
+def later(): A._held["at"] -= 601
+later(); c.get("/snapshot.json"); assert len(calls) == n + 1, "the same release needs only one look at the ID"
+later(); ID[0] = "r2"; n = len(calls); assert c.get("/snapshot.json").json()["release"] == "r2" and len(calls) == n + 7
+# A run publishes r3 while the app reads r2: the mixed read must be thrown away, and everything read again.
+later(); ID[0] = "r2b"; sql.switch = ["r3", "r2b"]; n = len(calls); assert c.get("/snapshot.json").json()["release"] == "r3" and len(calls) == n + 13
+# If gold can't be read, pages keep the last complete release.
+later(); sql.fail = True; r = c.get("/snapshot.json"); assert r.status_code == 200 and r.json()["release"] == "r3"; sql.fail = False
 assert "Ask the desk" in c.get("/").text and "energy trader" in c.get("/trader").text
-assert c.get("/weather.json").json() == side("weather.json") and c.get("/gas.json").json() == side("gas.json")
-assert c.get("/coverage.json").json() == cover and c.get("/freshness.json").json() == fresh
 assert c.get("/config.json").json() == {"genie": False}
 assert c.post("/ask", json={"text": "hello there"}).status_code == 404
 os.environ["GENIE_SPACE_ID"] = "g"; a = c.post("/ask", json={"text": "hello there"}).json(); assert a["table"]["rows"][0][2] == "8" and "Profit by month" not in a["text"]

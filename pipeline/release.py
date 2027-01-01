@@ -27,6 +27,8 @@ def problems(t: dict) -> list:
         out.append("data_coverage does not match battery_days")
     if t["source_freshness"].count() != 4:
         out.append("source_freshness should have four sources")
+    if t["release_info"].count() != 1:
+        out.append("release_info should have one row")
     return out
 
 

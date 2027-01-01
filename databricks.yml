@@ -10,6 +10,7 @@ resources:
     battery_desk:
       name: battery-desk
       max_concurrent_runs: 1
+      email_notifications: {on_failure: ["${workspace.current_user.userName}"]}
       trigger:
         pause_status: UNPAUSED
         file_arrival:
@@ -18,10 +19,14 @@ resources:
         - task_key: fetch_grid
           max_retries: 2
           min_retry_interval_millis: 60000
+          email_notifications: {on_failure: ["${workspace.current_user.userName}"]}
+          notification_settings: {alert_on_last_attempt: true}
           notebook_task: {notebook_path: ./pipeline/01_fetch_grid.py}
         - task_key: fetch_weather
           max_retries: 2
           min_retry_interval_millis: 60000
+          email_notifications: {on_failure: ["${workspace.current_user.userName}"]}
+          notification_settings: {alert_on_last_attempt: true}
           notebook_task: {notebook_path: ./pipeline/01b_fetch_weather.py}
         - task_key: bronze
           depends_on: [{task_key: fetch_grid}, {task_key: fetch_weather}]

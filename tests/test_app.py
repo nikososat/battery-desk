@@ -46,6 +46,13 @@ assert "Ask the desk" in c.get("/").text and "energy trader" in c.get("/trader")
 assert c.get("/config.json").json() == {"genie": False}
 assert c.post("/ask", json={"text": "hello there"}).status_code == 404
 os.environ["GENIE_SPACE_ID"] = "g"; a = c.post("/ask", json={"text": "hello there"}).json(); assert a["table"]["rows"][0][2] == "8" and "Profit by month" not in a["text"]
+assert a["release"] == ID[0]
+# A newer release while the page is open: Genie's reply names it, and the next page load gets it at once.
+later(); c.get("/snapshot.json"); ID[0] = "r4"; a = c.post("/ask", json={"text": "hello there"}).json()
+assert a["release"] == "r4" and A._held["release"] != "r4" and c.get("/snapshot.json").json()["release"] == "r4"
+# A release that arrives while Genie is answering can't be named. If the ID can't be read, the answer is still shown.
+sql.switch = ["r5", "r4"]; assert c.post("/ask", json={"text": "hello there"}).json()["release"] is None
+sql.switch = []; sql.fail = True; a = c.post("/ask", json={"text": "hello there"}).json(); assert a["release"] is None and a["text"]; sql.fail = False
 assert c.post("/ask", json={"text": "x" * 301}).status_code == 422
 print("APP CHECKS PASSED")
 if "--serve" in sys.argv:

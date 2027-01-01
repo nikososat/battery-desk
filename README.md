@@ -34,13 +34,13 @@ Built on Databricks Free Edition as the capstone of the Databricks Christmas Cha
 
 ## Set it up in Databricks Free Edition
 
-1. Download [version 1.0](https://github.com/nikososat/battery-desk/archive/refs/tags/v1.0.zip), a fixed copy of this project. In the Databricks **Workspace**, open your home folder, choose **Import** and select that zip.
+1. Download [version 1.1](https://github.com/nikososat/battery-desk/archive/refs/tags/v1.1.zip), a fixed copy of this project. In the Databricks **Workspace**, open your home folder, choose **Import** and select that zip.
 2. Open `pipeline/00_setup` and press **Run all**. It creates the folders, copies the gas prices and tells you whether Energy-Charts can be reached.
 3. Load the data, in one of two ways:
    - **Sample data, for an exact rebuild:** run `00b_load_sample`. It copies the fixed snapshot in [sample_data](sample_data) to the landing folders. Skip `01` and `01b`.
    - **Current data:** get the price file as described under **Updating the prices** and upload it into `workspace` > `battery_bronze` > `landing` > `prices` in **Catalog**. Open `01_fetch_grid`, type `2026-01-01` in the `start` box and run it, because without a start day it fetches only the last 14 days. Then run `01b_fetch_weather`.
 4. Run `02`, `03` and `04` in order. With the sample data, run `08_check_rebuild` next: 348 of 357 days should pass, with an average profit of €108,247.82 a day. All the expected numbers are in [sample_data](sample_data) (direct links: [prices](https://raw.githubusercontent.com/nikososat/battery-desk/main/sample_data/greece_prices_2026-12-22.csv), [expected numbers](https://raw.githubusercontent.com/nikososat/battery-desk/main/sample_data/expected.json)). Run `05_governance` after you create the app.
-5. Run `07_job_settings`. It creates or updates the `battery-desk` job: two downloads side by side, then bronze, silver, gold and governance. It has a file-arrival trigger on the prices folder, two retries for each download, and an email if the job fails. If a website is down, the other steps still run on the data already there, and the quality check decides what reaches gold.
+5. Run `07_job_settings`. It creates or updates the `battery-desk` job: two downloads side by side, then bronze, silver, gold and governance. It has a file-arrival trigger on the prices folder, two retries for each download, and an email if the job fails. If a website is down, you get an email after the last retry, because Databricks counts such a run as a success ([example](docs/evidence/13-email-after-failed-download.png)). The other steps still run on the data already there, and the quality check decides what reaches gold.
 
 ## Start the app
 
@@ -85,12 +85,13 @@ Free Edition stops an app 24 hours after it starts. Start it again before taking
 
 ![The gold task on 1 January 2027: checks passed, eight tables switched](docs/evidence/12-gold-switch.png)
 
-The first run turns on [catalog commits](https://docs.databricks.com/aws/en/tables/features/catalog-commits) for the gold tables, because [a transaction over several tables](https://docs.databricks.com/aws/en/transactions/) needs it. 
+The first run turns on [catalog commits](https://docs.databricks.com/aws/en/tables/features/catalog-commits) for the gold tables, because [a transaction over several tables](https://docs.databricks.com/aws/en/transactions/) needs it.
+
 ## How a page stays on one release
 
-One of the eight tables, `release_info`, holds the ID of the pipeline run, and it switches together with the others. The app looks at the ID, reads every table, then looks at the ID again. If it changed, a run was published in between, so the app throws the data away and reads it all again. Each page gets everything in one reply (`/snapshot.json`), so its numbers always come from one run. The ID is shown under **What the data covers**.
+One of the eight tables, `release_info`, holds the ID of the pipeline run, and it switches together with the others. The app looks at the ID, reads every table, then looks at the ID again. If it changed, a run was published in between, so the app throws the data away and reads it all again. Each page gets everything in one reply (`/snapshot.json`), so its numbers always come from one run (Genie's answers are the exception, see below). The ID is shown under **What the data covers**.
 
-The app checks for a new release every ten minutes, and an open page keeps its release until you reload it. Genie always reads the newest gold tables, so for a few minutes after a run its answer can be newer than the page.
+The app checks for a new release every ten minutes, and an open page keeps its release until you reload it. Genie always reads the newest gold tables, so its answer can be newer than an open page. Each answer therefore says which release it used, and offers a reload if the page is older.
 
 ## Who can read what
 
@@ -130,6 +131,8 @@ Download the hourly file from [Ember](https://ember-energy.org/data/european-who
 `python tests/test_rebuild.py` rebuilds every table from `sample_data` and compares it with `expected.json`. It also tests missing dates, out-of-date sources and the check of Genie's explanation (needs PySpark 4 and pandas).
 
 `python tests/test_genie_checks.py sample_data` checks the 21 answers and the marker, including answers with the right number but the wrong meaning.
+
+`python tests/test_job.py` checks the job settings: retries, order and emails.
 
 `python tests/test_release.py` tries to publish gold tables that don't belong together, and checks that each case is stopped.
 

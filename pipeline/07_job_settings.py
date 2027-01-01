@@ -2,7 +2,8 @@
 # MAGIC %md
 # MAGIC # 7. Job settings (run once)
 # MAGIC Creates the `battery-desk` job, or updates the one you have, so that it runs the notebooks in this folder.
-# MAGIC Adds two retries to the download step and an email if the job fails.
+# MAGIC Adds two retries to each download and two kinds of email: one if the job fails, and one if a download fails after its last retry.
+# MAGIC The second is needed because the job carries on without the download, and Databricks then counts the run as a success.
 
 # COMMAND ----------
 import os
@@ -25,7 +26,8 @@ tasks, before = [], None
 for key, notebook in STEPS.items():
     task = {**old_tasks.get(key, {}), "task_key": key, "notebook_task": {"notebook_path": f"{folder}/{notebook}", "source": "WORKSPACE"}}
     if key in DOWNLOADS:  # the only steps that need the internet
-        task.update(max_retries=2, min_retry_interval_millis=60000)
+        task.update(max_retries=2, min_retry_interval_millis=60000, email_notifications={"on_failure": [me]},
+                    notification_settings={"alert_on_last_attempt": True})  # one email after the last try, not one for each try
     elif key == "bronze":  # carry on if a website is down: the quality check decides what reaches gold
         task.update(depends_on=[{"task_key": d} for d in DOWNLOADS], run_if="ALL_DONE")
     else:
@@ -48,4 +50,7 @@ for t in s["tasks"]:
     print(f"{t['task_key']:13} {t['notebook_task']['notebook_path']}  after {[d['task_key'] for d in t.get('depends_on', [])]}  retries {t.get('max_retries', 0)}")
 print("Trigger:", s.get("triggers") or s.get("trigger"))
 print("Failure email set:", bool(s.get("email_notifications", {}).get("on_failure")))
+alerts = [t["task_key"] for t in s["tasks"] if t.get("email_notifications", {}).get("on_failure") and t.get("notification_settings", {}).get("alert_on_last_attempt")]
+print("Email after the last failed try:", alerts)
 assert len(s["tasks"]) == 6, "The job should have six tasks."
+assert alerts == DOWNLOADS, "Both downloads should send an email when they fail."

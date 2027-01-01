@@ -129,12 +129,24 @@ class Question(BaseModel):
     text: str = Field(min_length=3, max_length=300)
 
 
+def live_release():
+    """The release in gold right now, or None if it can't be read. An answer from Genie is worth showing without it."""
+    try:
+        return release()
+    except Exception:
+        log.exception("could not read the release ID")
+        return None
+
+
 @app.post("/ask")
 def ask(q: Question):
+    """Genie reads gold live, not the snapshot, so the reply says which release it used. It is only named if it was the
+    same before and after Genie's query."""
     space = os.environ.get("GENIE_SPACE_ID")
     if not space:
         raise HTTPException(404, "Genie is not connected.")
     try:
+        before = live_release()
         genie = client().genie
         m = genie.start_conversation_and_wait(space, q.text, timeout=dt.timedelta(seconds=90))
         text, about, table = [], [], None
@@ -147,7 +159,11 @@ def ask(q: Question):
                 s = genie.get_message_attachment_query_result(m.space_id, m.conversation_id, m.id, a.attachment_id).statement_response
                 if s and s.result and s.manifest:
                     table = {"columns": [c.name for c in s.manifest.schema.columns], "rows": (s.result.data_array or [])[:10]}
-        return {"text": "\n".join(text or about) or "Genie had no answer to that.", "table": table}
+        after = live_release()
+        with _lock:
+            if _held and after and after != _held["release"]:
+                _held["at"] = 0  # a newer release is out, so the next page load fetches it
+        return {"text": "\n".join(text or about) or "Genie had no answer to that.", "table": table, "release": after if after == before else None}
     except Exception:
         log.exception("Genie failed")
         raise HTTPException(502, "Genie could not answer. Try again in a moment.")
